@@ -15,6 +15,13 @@ export interface EntradaCitasDia {
     codigosAgendaPrevios: Set<number>;
     /** `ultima_ok` de la sincronización anterior (para saber si la ventana cambió). */
     ultimaOkPrevia: string | null;
+    /**
+     * Horizonte de la sincronización anterior (`YYYY-MM-DD`, la fecha de su última cita guardada). Las citas
+     * posteriores no se cuentan como nuevas: la ventana creció y no estaban en `codigosAgendaPrevios`.
+     */
+    horizontePrevio?: string | null;
+    /** Meses de agenda cargados (`env.AGENDA_MESES_ADELANTE`); sin valor, el de por defecto. */
+    mesesAdelante?: number;
     /** Pide las citas de hoy en un estado. Inyectada para poder probar sin red. */
     pedir: (estado: 'C' | 'I') => Promise<FilaCruda[]>;
 }

@@ -1,4 +1,4 @@
-import { ventanaCitas, hoyEnBogota, enHorarioLaboral } from '../../src/services/agenda-ventana';
+import { ventanaCitas, hoyEnBogota, enHorarioLaboral, parseMesesAdelante, MESES_ADELANTE_DEFECTO } from '../../src/services/agenda-ventana';
 import {
   mediana, construirTablaPrecios, valorarCita, MIN_CASOS, type VisitaHistorica,
 } from '../../src/services/agenda-valoracion';
@@ -8,27 +8,60 @@ import {
 } from '../../src/config/capacidad-grupos';
 
 describe('ventana de citas (hora de Colombia)', () => {
-  it('va de hoy al último día del mes siguiente', () => {
-    expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'))).toEqual({ desde: '2026-11-10', hasta: '2026-12-31' });
+  it('va de hoy al último día del mes siguiente (mesesAdelante = 1)', () => {
+    expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'), 1)).toEqual({ desde: '2026-11-10', hasta: '2026-12-31' });
   });
 
   it('cruza el año en diciembre', () => {
-    expect(ventanaCitas(new Date('2026-12-15T15:00:00Z'))).toEqual({ desde: '2026-12-15', hasta: '2027-01-31' });
+    expect(ventanaCitas(new Date('2026-12-15T15:00:00Z'), 1)).toEqual({ desde: '2026-12-15', hasta: '2027-01-31' });
   });
 
   it('el mes siguiente a enero tiene 28 días (2027) o 29 (2028)', () => {
-    expect(ventanaCitas(new Date('2027-01-10T15:00:00Z')).hasta).toBe('2027-02-28');
-    expect(ventanaCitas(new Date('2028-01-10T15:00:00Z')).hasta).toBe('2028-02-29');
+    expect(ventanaCitas(new Date('2027-01-10T15:00:00Z'), 1).hasta).toBe('2027-02-28');
+    expect(ventanaCitas(new Date('2028-01-10T15:00:00Z'), 1).hasta).toBe('2028-02-29');
   });
 
   it('usa la hora de Colombia, no la del servidor', () => {
     // 2026-11-01 02:00 UTC = 31 de octubre, 9 p. m. en Bogotá: todavía es octubre.
     expect(hoyEnBogota(new Date('2026-11-01T02:00:00Z'))).toBe('2026-10-31');
-    expect(ventanaCitas(new Date('2026-11-01T02:00:00Z'))).toEqual({ desde: '2026-10-31', hasta: '2026-11-30' });
+    expect(ventanaCitas(new Date('2026-11-01T02:00:00Z'), 1)).toEqual({ desde: '2026-10-31', hasta: '2026-11-30' });
   });
 
   it('mesesAdelante = 0 es solo hasta fin del mes en curso', () => {
     expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'), 0).hasta).toBe('2026-11-30');
+  });
+
+  it('por defecto son 6 meses adelante', () => {
+    expect(MESES_ADELANTE_DEFECTO).toBe(6);
+    expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'))).toEqual({ desde: '2026-11-10', hasta: '2027-05-31' });
+  });
+
+  it('6 meses desde el 30 de noviembre de 2026 llegan al 31 de mayo de 2027 (el mes en curso + 6 siguientes)', () => {
+    expect(ventanaCitas(new Date('2026-11-30T15:00:00Z'), 6)).toEqual({ desde: '2026-11-30', hasta: '2027-05-31' });
+    expect(ventanaCitas(new Date('2026-11-30T15:00:00Z'), 7)).toEqual({ desde: '2026-11-30', hasta: '2027-06-30' });
+  });
+
+  it('cruza el año con varios meses y respeta febrero bisiesto', () => {
+    expect(ventanaCitas(new Date('2026-10-20T15:00:00Z'), 4).hasta).toBe('2027-02-28');
+    expect(ventanaCitas(new Date('2027-10-20T15:00:00Z'), 4).hasta).toBe('2028-02-29');
+    expect(ventanaCitas(new Date('2026-12-31T15:00:00Z'), 12).hasta).toBe('2027-12-31');
+  });
+
+  it('el tope es 12 meses: más no se carga', () => {
+    expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'), 12).hasta).toBe('2027-11-30');
+    expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'), 13).hasta).toBe('2027-11-30');
+    expect(ventanaCitas(new Date('2026-11-10T15:00:00Z'), 999).hasta).toBe('2027-11-30');
+  });
+
+  it('parseMesesAdelante: entero 1–12; vacío, nulo, 0, 13, texto o decimal → 6', () => {
+    expect(parseMesesAdelante('6')).toBe(6);
+    expect(parseMesesAdelante(' 3 ')).toBe(3);
+    expect(parseMesesAdelante('1')).toBe(1);
+    expect(parseMesesAdelante('12')).toBe(12);
+    expect(parseMesesAdelante(9)).toBe(9);
+    for (const malo of ['', '   ', undefined, null, '0', '13', '-2', 'abc', '6.5', '3 meses', 0, 13]) {
+      expect(parseMesesAdelante(malo)).toBe(6);
+    }
   });
 
   it('horario laboral: lunes a sábado, de 6:00 a 19:59 en Bogotá', () => {

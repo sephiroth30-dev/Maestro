@@ -81,14 +81,15 @@ export const LECTURA_PREVIA_MAX_MS = 3 * 3_600_000;
  * ¿Se puede comparar con la sincronización anterior? Solo si fue reciente (< 3 h: tras una caída
  * larga todo lo agendado en el hueco saldría como un solo «+N») Y su ventana de citas termina el
  * mismo día que la de ahora (si cambió el mes, la ventana se alarga y entrarían cientos de «nuevas»).
+ * `mesesAdelante` debe ser el mismo que usa la sincronización (`env.AGENDA_MESES_ADELANTE`).
  */
-export function mismaVentanaDeCitas(ultimaOkPrevia: string | null, ahora: Date): boolean {
+export function mismaVentanaDeCitas(ultimaOkPrevia: string | null, ahora: Date, mesesAdelante?: number): boolean {
   if (!ultimaOkPrevia) return false;
   const t = Date.parse(`${ultimaOkPrevia.replace(' ', 'T')}${/[zZ]|[+-]\d\d:?\d\d$/.test(ultimaOkPrevia) ? '' : 'Z'}`);
   if (!Number.isFinite(t)) return false;
   const edad = ahora.getTime() - t;
   if (edad < 0 || edad > LECTURA_PREVIA_MAX_MS) return false;
-  return ventanaCitas(new Date(t)).hasta === ventanaCitas(ahora).hasta;
+  return ventanaCitas(new Date(t), mesesAdelante).hasta === ventanaCitas(ahora, mesesAdelante).hasta;
 }
 
 /**

@@ -98,6 +98,14 @@ Controls:
 
 ---
 
+### AGENDA_MESES_ADELANTE
+
+**Opcional** | Entero 1–12, por defecto `6`
+
+Cuántos meses por delante del mes en curso se cargan de agenda de citas (con 6 y hoy en noviembre: hasta el 31 de mayo). Vacío o inválido → 6. Más meses = más páginas a Medifolios en cada sincronización. Ver `docs/PROYECCION-AGENDA.md`.
+
+---
+
 ### Correo saliente (restablecer contraseña)
 
 **Opcionales.** Sin ellas la app funciona igual, pero «¿Olvidaste tu contraseña?» **no envía correos** (el servidor deja un aviso en el log con los nombres de lo que falta; el usuario ve la misma confirmación de siempre).

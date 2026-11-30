@@ -8,7 +8,9 @@
  * saltaría un día (y de mes) antes de tiempo.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.MESES_ADELANTE_MAX = exports.MESES_ADELANTE_MIN = exports.MESES_ADELANTE_DEFECTO = void 0;
 exports.hoyEnBogota = hoyEnBogota;
+exports.parseMesesAdelante = parseMesesAdelante;
 exports.ventanaCitas = ventanaCitas;
 exports.enHorarioLaboral = enHorarioLaboral;
 exports.diasAntes = diasAntes;
@@ -22,17 +24,33 @@ function hoyEnBogota(ahora) {
     const l = aBogota(ahora);
     return `${l.getUTCFullYear()}-${pad(l.getUTCMonth() + 1)}-${pad(l.getUTCDate())}`;
 }
+/** Meses por delante que se cargan de agenda si no se configura otra cosa. */
+exports.MESES_ADELANTE_DEFECTO = 6;
+exports.MESES_ADELANTE_MIN = 1;
+exports.MESES_ADELANTE_MAX = 12;
+/**
+ * Valor de `AGENDA_MESES_ADELANTE`: entero de 1 a 12. Vacío, nulo, no numérico, decimal
+ * o fuera de rango → el valor por defecto (6); nunca lanza: una variable mal escrita no
+ * debe impedir que arranque la app.
+ */
+function parseMesesAdelante(valor) {
+    const t = typeof valor === 'number' ? String(valor) : (valor ?? '').trim();
+    if (!/^\d+$/.test(t))
+        return exports.MESES_ADELANTE_DEFECTO;
+    const n = Number(t);
+    return n >= exports.MESES_ADELANTE_MIN && n <= exports.MESES_ADELANTE_MAX ? n : exports.MESES_ADELANTE_DEFECTO;
+}
 /**
  * Rango de fechas de citas a sincronizar: de HOY al último día del mes
- * `mesesAdelante` meses después (1 = el mes siguiente).
+ * `mesesAdelante` meses después (1 = el mes siguiente; por defecto 6; tope 12).
  *
- * Por qué no más: la agenda de Medifolios rara vez llega más lejos, y pedir más
- * solo añade páginas. Por qué no menos: ver el mes siguiente ya cargado permite
- * a la administración anticiparse.
+ * Cuántos meses se cargan lo decide `AGENDA_MESES_ADELANTE` (los llamadores pasan
+ * `env.AGENDA_MESES_ADELANTE`): más meses permiten ver más lejos la agenda, pero
+ * cuestan más páginas a Medifolios en cada sincronización.
  */
-function ventanaCitas(ahora, mesesAdelante = 1) {
+function ventanaCitas(ahora, mesesAdelante = exports.MESES_ADELANTE_DEFECTO) {
     const l = aBogota(ahora);
-    const meses = Math.max(0, Math.floor(mesesAdelante));
+    const meses = Math.min(exports.MESES_ADELANTE_MAX, Math.max(0, Math.floor(mesesAdelante)));
     // Día 0 del mes siguiente al último de la ventana = último día de la ventana.
     const ultimo = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth() + meses + 1, 0));
     return {

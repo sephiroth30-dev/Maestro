@@ -81,6 +81,20 @@ describe('ventana de citas entre dos sincronizaciones', () => {
     expect(mismaVentanaDeCitas('2026-11-12 16:00:00', new Date('2026-11-12T15:00:00Z'))).toBe(false);
   });
 
+  it('con los meses configurables, el cambio de mes sigue cambiando la ventana (1, 6 y 12 meses)', () => {
+    for (const meses of [1, 6, 12]) {
+      expect(mismaVentanaDeCitas('2026-11-12 14:45:00', new Date('2026-11-12T15:00:00Z'), meses)).toBe(true);
+      expect(mismaVentanaDeCitas('2026-12-01 04:00:00', new Date('2026-12-01T05:30:00Z'), meses)).toBe(false);
+      // Cruce de año con la ventana más larga.
+      expect(mismaVentanaDeCitas('2026-12-31 22:00:00', new Date('2027-01-01T05:30:00Z'), meses)).toBe(false);
+    }
+  });
+
+  it('un valor de meses fuera de tope (13) equivale al tope de 12', () => {
+    expect(mismaVentanaDeCitas('2026-11-12 14:45:00', new Date('2026-11-12T15:00:00Z'), 13)).toBe(true);
+    expect(mismaVentanaDeCitas('2026-12-01 04:00:00', new Date('2026-12-01T05:30:00Z'), 13)).toBe(false);
+  });
+
   it('sin sincronización previa o con texto ilegible: no es la misma', () => {
     expect(mismaVentanaDeCitas(null, new Date())).toBe(false);
     expect(mismaVentanaDeCitas('basura', new Date())).toBe(false);

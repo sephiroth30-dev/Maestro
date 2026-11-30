@@ -1,4 +1,5 @@
 import { logger } from '../config/logger.js';
+import { env } from '../config/env.js';
 import { flushReportesCache } from '../config/redis.js';
 import { connectorService } from './connector.service.js';
 import { adquirirCandadoSync } from './sync-lock.service.js';
@@ -37,6 +38,10 @@ const CONVENIOS_VIGENCIA_MS = 24 * 3_600_000;
 const CONVENIOS_REINTENTO_MS = 6 * 3_600_000;
 /** Tras un fallo de citas, el cron y la sincronización de consumos no reintentan antes de esto. */
 const CITAS_REINTENTO_MS = 30 * 60_000;
+/** Por encima de esta cantidad de citas pendientes se deja un aviso informativo en el registro. */
+const CITAS_AVISO_VOLUMEN = 5_000;
+/** Tamaño de página de la petición de citas (ver `pedirCitas`). */
+const CITAS_POR_PAGINA = 200;
 
 /** Cuándo falló por última vez la lectura de las citas de HOY (para la TV), por conector. En memoria. */
 const fallosTv = new Map<string, number>();
@@ -223,11 +228,18 @@ export async function sincronizarCitas(conectorId: string, opciones: { manual?: 
     const cache = await buildCache();
     await asegurarConvenios(conector, cfg, cache, ahora);
 
-    const { desde, hasta } = ventanaCitas(ahora);
+    const { desde, hasta } = ventanaCitas(ahora, env.AGENDA_MESES_ADELANTE);
     const crudas = await pedirCitas(conector, cfg, { fechaInicial: desde, fechaFinal: hasta, estadoCita: 'P' });
     const ds = { rows: crudas };
     const { filas, descartadas } = normalizarCitas(crudas);
     logger.info('Citas leídas', { conectorId, leidas: ds.rows.length, validas: filas.length, descartadas, desde, hasta });
+    // Para vigilar el costo de una ventana larga (el tope es maxPaginas × 200): aviso informativo, no error.
+    if (ds.rows.length > CITAS_AVISO_VOLUMEN) {
+      logger.info('Volumen alto de citas pendientes', {
+        conectorId, citas: ds.rows.length, paginas: Math.ceil(ds.rows.length / CITAS_POR_PAGINA),
+        mesesAdelante: env.AGENDA_MESES_ADELANTE, desde, hasta,
+      });
+    }
 
     // Sospechoso, no vacío: perder la agenda sin enterarse es peor que avisar.
     if (ds.rows.length === 0) {
@@ -300,6 +312,8 @@ export async function sincronizarCitas(conectorId: string, opciones: { manual?: 
           pendientes: filas.map((f) => ({ codAsignacion: f.codAsignacion, fechaCita: f.fechaCita, fechaDia: f.fechaDia })),
           codigosAgendaPrevios,
           ultimaOkPrevia: previo?.ultimaOk ?? null,
+          horizontePrevio: previo?.horizonte ?? null,
+          mesesAdelante: env.AGENDA_MESES_ADELANTE,
           pedir: (estado) => pedirCitas(conector, cfg, { fechaInicial: hoy, fechaFinal: hoy, estadoCita: estado }),
         });
         fallosTv.delete(conectorId);

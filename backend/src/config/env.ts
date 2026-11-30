@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import dotenv from 'dotenv';
+import { parseMesesAdelante } from '../services/agenda-ventana.js';
 
 dotenv.config();
 
@@ -44,6 +45,9 @@ const envSchema = z.object({
   SMTP_USER: opcional,
   SMTP_PASS: opcional,
   SMTP_FROM: opcional,
+  // ─── Agenda de citas ───
+  /** Meses por delante que se cargan de agenda (1–12, por defecto 6). Vacío o inválido → 6. */
+  AGENDA_MESES_ADELANTE: z.string().optional().transform((v) => parseMesesAdelante(v)),
 });
 
 type EnvConfig = z.infer<typeof envSchema>;

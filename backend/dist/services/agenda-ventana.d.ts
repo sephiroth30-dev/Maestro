@@ -8,13 +8,23 @@
  */
 /** «Hoy» en la clínica, `YYYY-MM-DD`. */
 export declare function hoyEnBogota(ahora: Date): string;
+/** Meses por delante que se cargan de agenda si no se configura otra cosa. */
+export declare const MESES_ADELANTE_DEFECTO = 6;
+export declare const MESES_ADELANTE_MIN = 1;
+export declare const MESES_ADELANTE_MAX = 12;
+/**
+ * Valor de `AGENDA_MESES_ADELANTE`: entero de 1 a 12. Vacío, nulo, no numérico, decimal
+ * o fuera de rango → el valor por defecto (6); nunca lanza: una variable mal escrita no
+ * debe impedir que arranque la app.
+ */
+export declare function parseMesesAdelante(valor: string | number | null | undefined): number;
 /**
  * Rango de fechas de citas a sincronizar: de HOY al último día del mes
- * `mesesAdelante` meses después (1 = el mes siguiente).
+ * `mesesAdelante` meses después (1 = el mes siguiente; por defecto 6; tope 12).
  *
- * Por qué no más: la agenda de Medifolios rara vez llega más lejos, y pedir más
- * solo añade páginas. Por qué no menos: ver el mes siguiente ya cargado permite
- * a la administración anticiparse.
+ * Cuántos meses se cargan lo decide `AGENDA_MESES_ADELANTE` (los llamadores pasan
+ * `env.AGENDA_MESES_ADELANTE`): más meses permiten ver más lejos la agenda, pero
+ * cuestan más páginas a Medifolios en cada sincronización.
  */
 export declare function ventanaCitas(ahora: Date, mesesAdelante?: number): {
     desde: string;

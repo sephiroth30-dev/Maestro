@@ -17,7 +17,7 @@ Arriba a la derecha hay dos modos:
 
 - **Mes** — los meses **del año en curso** que tienen datos cargados, del más reciente al
   más antiguo. Si la agenda de citas está activa, también aparecen los **meses próximos que ya
-  tienen citas agendadas**, marcados «(agenda)»: sin facturado todavía, muestran cuánto hay
+  tienen citas agendadas**, marcados «(agenda)» (la agenda se carga hasta unos **6 meses** por delante, incluso en el año siguiente): sin facturado todavía, muestran cuánto hay
   agendado y el proyectado. El mes que se abre por defecto sigue siendo el último con datos.
 - **Año** — todos los **años que tienen datos cargados**, incluido el histórico. Al elegir
   uno, las tarjetas suman el año completo y los gráficos muestran **meses completos**
@@ -113,6 +113,7 @@ Cómo leerla con criterio:
 
 - **Es una estimación.** Cada cita se valora con la mediana de lo facturado por visita de ese
   tipo de servicio y esa EPS en los últimos 90 días. No es el valor que se cobrará.
+- Si eliges un mes o rango **más allá de lo cargado**, la tarjeta lo dice («la agenda llega hasta…») en lugar de mostrar $0.
 - **Es un piso.** Solo cuenta lo que ya está en la agenda; si la agenda llega hasta mediados de
   mes, lo posterior no está. La pantalla avisa («agenda cargada solo hasta…»).
 - **Las citas sin precio de referencia no valen $0:** se cuentan y se avisan aparte.

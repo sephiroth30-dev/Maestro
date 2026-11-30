@@ -47,8 +47,9 @@ export declare const LECTURA_PREVIA_MAX_MS: number;
  * ¿Se puede comparar con la sincronización anterior? Solo si fue reciente (< 3 h: tras una caída
  * larga todo lo agendado en el hueco saldría como un solo «+N») Y su ventana de citas termina el
  * mismo día que la de ahora (si cambió el mes, la ventana se alarga y entrarían cientos de «nuevas»).
+ * `mesesAdelante` debe ser el mismo que usa la sincronización (`env.AGENDA_MESES_ADELANTE`).
  */
-export declare function mismaVentanaDeCitas(ultimaOkPrevia: string | null, ahora: Date): boolean;
+export declare function mismaVentanaDeCitas(ultimaOkPrevia: string | null, ahora: Date, mesesAdelante?: number): boolean;
 /**
  * Aumento de lo facturado hoy entre dos lecturas. Solo si sube: una baja (un ajuste,
  * un consumo anulado) no es un «movimiento» que celebrar y no se muestra.

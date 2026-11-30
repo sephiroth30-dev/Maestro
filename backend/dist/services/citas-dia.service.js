@@ -63,7 +63,13 @@ function aCitasDia(filas, estado) {
 async function actualizarCitasDia(e) {
     const movimientos = [];
     // 1. Citas nuevas en la agenda (no depende de las peticiones de hoy).
-    movimientos.push(...(0, tv_movimientos_js_1.movimientosAgenda)(e.codigosAgendaPrevios, e.pendientes.map((p) => p.codAsignacion), (0, tv_movimientos_js_1.mismaVentanaDeCitas)(e.ultimaOkPrevia, e.ahora)));
+    //    Solo cuentan las que caen dentro de lo que la sincronización anterior ya cubría (`fechaDia` ≤ su
+    //    horizonte). Si la ventana creció (más meses adelante), lo agendado en los meses nuevos no estaba
+    //    entre los códigos previos y saldría como un «+N agendadas» enorme y falso. Sin horizonte previo
+    //    conocido no se puede saber qué es nuevo: no hay movimiento.
+    const horizontePrevio = e.horizontePrevio ?? null;
+    const dentroDeLoConocido = horizontePrevio === null ? [] : e.pendientes.filter((p) => p.fechaDia <= horizontePrevio);
+    movimientos.push(...(0, tv_movimientos_js_1.movimientosAgenda)(e.codigosAgendaPrevios, dentroDeLoConocido.map((p) => p.codAsignacion), (0, tv_movimientos_js_1.mismaVentanaDeCitas)(e.ultimaOkPrevia, e.ahora, e.mesesAdelante)));
     // 2. Hoy en cumplidas e incumplidas. Si falla, se lanza: no se reemplaza nada y la TV sigue con la
     //    lectura anterior. Lo agendado ya detectado NO se pierde: la agenda ya se reemplazó y esas citas
     //    no volverían a salir como nuevas.

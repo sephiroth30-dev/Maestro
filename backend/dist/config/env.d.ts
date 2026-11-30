@@ -17,6 +17,8 @@ declare const envSchema: z.ZodObject<{
     SMTP_USER: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
     SMTP_PASS: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
     SMTP_FROM: z.ZodEffects<z.ZodOptional<z.ZodString>, string | undefined, string | undefined>;
+    /** Meses por delante que se cargan de agenda (1–12, por defecto 6). Vacío o inválido → 6. */
+    AGENDA_MESES_ADELANTE: z.ZodEffects<z.ZodOptional<z.ZodString>, number, string | undefined>;
 }, "strip", z.ZodTypeAny, {
     DATABASE_URL: string;
     JWT_SECRET: string;
@@ -28,6 +30,7 @@ declare const envSchema: z.ZodObject<{
     LOG_LEVEL: "error" | "warn" | "info" | "http" | "verbose" | "debug" | "silly";
     SMTP_PORT: number;
     SMTP_SECURE: boolean;
+    AGENDA_MESES_ADELANTE: number;
     APP_URL?: string | undefined;
     SMTP_HOST?: string | undefined;
     SMTP_USER?: string | undefined;
@@ -49,6 +52,7 @@ declare const envSchema: z.ZodObject<{
     SMTP_USER?: string | undefined;
     SMTP_PASS?: string | undefined;
     SMTP_FROM?: string | undefined;
+    AGENDA_MESES_ADELANTE?: string | undefined;
 }>;
 type EnvConfig = z.infer<typeof envSchema>;
 export declare const env: {
@@ -62,6 +66,7 @@ export declare const env: {
     LOG_LEVEL: "error" | "warn" | "info" | "http" | "verbose" | "debug" | "silly";
     SMTP_PORT: number;
     SMTP_SECURE: boolean;
+    AGENDA_MESES_ADELANTE: number;
     APP_URL?: string | undefined;
     SMTP_HOST?: string | undefined;
     SMTP_USER?: string | undefined;

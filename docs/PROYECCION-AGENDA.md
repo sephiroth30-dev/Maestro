@@ -170,7 +170,7 @@ Tipos en `frontend/src/api/reportes.ts` (`AgendaResult`, `useAgenda`).
 
 - **El dashboard nunca llama a Medifolios al abrirse.** Una tarea copia las citas pendientes a una tabla local
   (`citas_agendadas`); las pantallas leen de ahí con la caché de 60 s de los reportes.
-- Solo se piden las citas **P de agenda**, de hoy a fin del mes siguiente (sin históricas, canceladas ni
+- Solo se piden las citas **P de agenda**, de hoy a **fin del mes actual + `AGENDA_MESES_ADELANTE` meses** (por defecto 6, de 1 a 12; antes solo el mes siguiente; sin históricas, canceladas ni
   imagenología): cientos o pocos miles de filas, ~15 páginas, **cerca de un minuto** (referencia: 4,3 s por
   página en consumos). **Cada 15 min en horario de trabajo** (lunes a sábado, 6:00–19:59, hora de Colombia; en los
   minutos 7, 22, 37 y 52 para no coincidir con los consumos, que usan el 0 y el 30) y
@@ -354,3 +354,11 @@ semana no muestran el sábado.
 - Solo citas **P de agenda**: sin imagenología ni canceladas.
 - Cada EPS necesita ≥3 casos recientes para tener precio propio.
 - El valor de una cita es una **estimación** a partir de lo facturado antes; no es el valor que se cobrará.
+
+
+## Cuántos meses de agenda se cargan (`AGENDA_MESES_ADELANTE`)
+
+- Variable de entorno opcional, entero de **1 a 12**, por defecto **6**. Vacía o inválida → 6 (nunca impide arrancar). **N = N meses después del mes en curso**: con 6 y hoy en noviembre, la agenda se carga hasta el **31 de mayo**. La ventana se corre sola cada día.
+- Más meses = más páginas por sincronización (200 citas por página; tope de 100 páginas = 20.000 citas: si se alcanzara, la sincronización falla y **se conserva la agenda anterior**). Con más de 5.000 citas el log deja `Volumen alto de citas pendientes` con la cuenta, para vigilar el costo. Referencia previa: 1.011 citas hasta el 29-dic en 7 s.
+- Lo que se **ve** depende de lo que la clínica haya agendado: el selector de Reportes ofrece los meses con citas cargadas (hasta el horizonte real, `MAX(fecha_dia)`), con la marca «(agenda)», también de años siguientes. Si un mes cae fuera de lo cargado, la tarjeta avisa «Sin citas agendadas cargadas para este periodo: la agenda llega hasta el dd/mm/aaaa» en vez de mostrar «$0» en silencio.
+- Al ampliar la ventana, la TV **no** anuncia como «+N agendadas» las citas de los meses recién incorporados: solo cuenta las nuevas que caen dentro de lo que ya se conocía (horizonte de la sincronización anterior).

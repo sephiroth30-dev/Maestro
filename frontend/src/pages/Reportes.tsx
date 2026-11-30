@@ -16,7 +16,7 @@ import TablaEntidades, { claveEntidad, type IncumplidasTabla, type IncumplidasFi
 import TablaServicios from '../components/widgets/TablaServicios.js';
 import { tipoLabel } from '../components/widgets/tipoLabel.js';
 import ResumenComparativo from '../components/widgets/ResumenComparativo.js';
-import { periodoConAgenda, agendaPorDiaSemana, completarDiasConAgenda } from '../components/widgets/agenda.js';
+import { periodoConAgenda, agendaPorDiaSemana, completarDiasConAgenda, mesesParaSelector, avisoAgendaFueraDeHorizonte } from '../components/widgets/agenda.js';
 import { PROYECCION_AGENDA } from '../config/features.js';
 import ChartCumplimientoMensual from '../components/widgets/ChartCumplimientoMensual.js';
 import { ExportButton } from '../export/index.js';
@@ -479,16 +479,14 @@ export default function Reportes(): React.ReactElement {
     [mesesConFuturos],
   );
 
-  // El selector principal ofrece solo el año en curso. Si ese año aún no tiene
-  // datos (primeros días de enero, por ejemplo), cae al último año con datos
-  // para no quedar vacío.
-  const meses: MesAnio[] = useMemo(() => {
-    const anioActual = new Date().getFullYear();
-    const delAnio = mesesConFuturos.filter((m) => m.anio === anioActual);
-    if (delAnio.length > 0) return delAnio;
-    const ultimo = mesesTodos[0]?.anio;
-    return mesesConFuturos.filter((m) => m.anio === ultimo);
-  }, [mesesConFuturos, mesesTodos]);
+  // El selector principal ofrece el año en curso más todos los meses futuros con
+  // agenda de años posteriores (la agenda se carga a varios meses vista). Si el año
+  // en curso aún no tiene datos (primeros días de enero, por ejemplo), la base pasa
+  // al último año con datos para no quedar solo con meses futuros.
+  const meses: MesAnio[] = useMemo(
+    () => mesesParaSelector(mesesConFuturos, mesesTodos, new Date().getFullYear()),
+    [mesesConFuturos, mesesTodos],
+  );
 
   // El mes elegido se guarda por su VALOR, no por su posición: la lista llega
   // del servidor y cambia de tamaño al cargarse, así que un índice guardado
@@ -635,10 +633,21 @@ export default function Reportes(): React.ReactElement {
   const horasDesdeSync = agendaDatos?.actualizado_en
     ? (Date.now() - Date.parse(agendaDatos.actualizado_en)) / 3_600_000
     : null;
+  // Periodo fuera de lo cargado y sin citas: «$0» en silencio no es honesto (ver `avisoAgendaFueraDeHorizonte`).
+  const inicioPeriodo = filterMode === 'mes'
+    ? `${selected.anio}-${String(selected.mes).padStart(2, '0')}-01`
+    : periodStart;
+  const avisoFueraDeHorizonte = agendaDatos
+    ? avisoAgendaFueraDeHorizonte({
+      periodoConAgenda: agendaAplica, citas: agendaDatos.total.citas, valor: agendaDatos.total.valor,
+      horizonte: agendaDatos.horizonte, inicio: inicioPeriodo, fin: finPeriodo,
+    })
+    : null;
   const agendaAviso: string | undefined = !agendaAplica ? undefined
     : agendaQ.isError ? 'No se pudo cargar la agenda: el proyectado no está disponible.'
     : agendaDatos && agendaDatos.actualizado_en === null ? 'La agenda aún no se ha sincronizado.'
     : agendaDatos && agendaDatos.horizonte === null ? 'No hay citas cargadas en la agenda.'
+    : avisoFueraDeHorizonte ? avisoFueraDeHorizonte
     : agendaDatos && horasDesdeSync !== null && horasDesdeSync > 6
       ? `La agenda se sincronizó hace ${Math.round(horasDesdeSync)} h: puede estar desactualizada.`
     : undefined;

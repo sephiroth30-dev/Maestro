@@ -34,6 +34,7 @@ const entrada = (over: Partial<EntradaCitasDia> = {}): EntradaCitasDia => ({
   pendientes: [pend(1), pend(2), pend(3, '2026-11-12')],
   codigosAgendaPrevios: new Set([1, 2, 3]),
   ultimaOkPrevia: '2026-11-10 15:15:00',
+  horizontePrevio: '2026-12-31',
   pedir: async (estado) => (estado === 'C' ? [] : []),
   ...over,
 });
@@ -88,6 +89,42 @@ describe('citas de hoy y movimientos para la TV', () => {
       pendientes: Array.from({ length: 400 }, (_, i) => pend(100 + i, '2026-12-20')),
     }));
     expect(r.movimientos.find((m) => m.tipo === 'agendadas')).toBeUndefined();
+  });
+
+  it('si la ventana creció (más meses adelante), solo cuentan como nuevas las citas hasta el horizonte previo', async () => {
+    // Primera sincronización tras ampliar de 1 a 6 meses: mismaVentanaDeCitas da true (mismo valor en ambas),
+    // pero los códigos previos solo llegaban hasta el 31-dic.
+    const nuevasDentro = [pend(4, '2026-11-20'), pend(5, '2026-12-31')];
+    const mesesNuevos = Array.from({ length: 300 }, (_, i) => pend(1000 + i, i % 2 === 0 ? '2027-02-15' : '2027-05-31'));
+    const r = await actualizarCitasDia(entrada({
+      horizontePrevio: '2026-12-31',
+      pendientes: [pend(1), pend(2), pend(3, '2026-11-12'), ...nuevasDentro, ...mesesNuevos],
+    }));
+    expect(r.movimientos.filter((m) => m.tipo === 'agendadas')).toEqual([{ tipo: 'agendadas', cantidad: 2, valor: null }]);
+  });
+
+  it('una cita nueva exactamente en el horizonte previo SÍ cuenta', async () => {
+    const r = await actualizarCitasDia(entrada({
+      horizontePrevio: '2026-12-31',
+      pendientes: [pend(1), pend(2), pend(3, '2026-11-12'), pend(4, '2026-12-31'), pend(5, '2027-01-01')],
+    }));
+    expect(r.movimientos.filter((m) => m.tipo === 'agendadas')).toEqual([{ tipo: 'agendadas', cantidad: 1, valor: null }]);
+  });
+
+  it('sin horizonte previo conocido (null o ausente) no hay «agendadas»', async () => {
+    const pendientes = [pend(1), pend(2), pend(3, '2026-11-12'), pend(4), pend(5)];
+    const r1 = await actualizarCitasDia(entrada({ horizontePrevio: null, pendientes }));
+    expect(r1.movimientos.find((m) => m.tipo === 'agendadas')).toBeUndefined();
+    const r2 = await actualizarCitasDia(entrada({ horizontePrevio: undefined, pendientes }));
+    expect(r2.movimientos.find((m) => m.tipo === 'agendadas')).toBeUndefined();
+  });
+
+  it('con el mismo horizonte (sin cambio de ventana) las nuevas dentro del rango se siguen contando', async () => {
+    const r = await actualizarCitasDia(entrada({
+      horizontePrevio: '2026-12-31',
+      pendientes: [pend(1), pend(2), pend(3, '2026-11-12'), pend(4, '2026-12-15'), pend(5, '2026-11-11'), pend(6)],
+    }));
+    expect(r.movimientos).toContainEqual({ tipo: 'agendadas', cantidad: 3, valor: null });
   });
 
   it('si falla la petición de hoy NO se reemplaza nada: la TV conserva la lectura anterior', async () => {

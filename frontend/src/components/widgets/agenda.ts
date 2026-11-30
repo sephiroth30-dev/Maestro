@@ -39,6 +39,58 @@ export function periodoConAgenda(
   return fin !== undefined && fin >= hoy;
 }
 
+/**
+ * Meses que ofrece el selector principal de Reportes, de más reciente a más antiguo.
+ *
+ * Son los del año «base» más TODOS los meses futuros (con agenda, sin atenciones) de
+ * años posteriores: con la agenda cargada a varios meses, enero–junio del año que
+ * viene deben poder elegirse. El año base es el año en curso si ya tiene algún mes con
+ * datos; si no (primeros días de enero), el último año con datos, para que el selector
+ * no se quede solo con meses futuros y todavía se pueda ver el último mes real.
+ *
+ * `todos` son los meses con datos (sin futuros) ya ordenados de más reciente a más antiguo.
+ */
+export function mesesParaSelector<T extends { mes: number; anio: number; futuro?: boolean }>(
+  conFuturos: T[],
+  todos: T[],
+  anioActual: number,
+): T[] {
+  const hayDatosEsteAnio = todos.some((m) => m.anio === anioActual);
+  const base = hayDatosEsteAnio ? anioActual : (todos[0]?.anio ?? anioActual);
+  return conFuturos
+    .filter((m) => m.anio === base || (m.futuro === true && m.anio > base))
+    .sort((a, b) => b.anio - a.anio || b.mes - a.mes);
+}
+
+/** «2027-01-05» → «05/01/2027». */
+export function fechaDMA(iso: string): string {
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+/**
+ * Aviso cuando el periodo cae (en todo o en parte) fuera de lo que hay cargado de agenda y no
+ * llegó ninguna cita: sin él se ve un «$0» o nada, como si no hubiera citas, cuando en realidad
+ * la agenda solo llega hasta `horizonte`. Si la agenda cubre el periodo y simplemente tiene 0
+ * citas, no hay aviso (sería falso). El caso con citas > 0 ya lo avisa la ficha («solo cargada hasta»).
+ *
+ * `inicio` y `fin` son `YYYY-MM-DD`; `inicio` puede faltar (rango abierto).
+ */
+export function avisoAgendaFueraDeHorizonte(e: {
+  periodoConAgenda: boolean;
+  citas: number;
+  valor: number;
+  horizonte: string | null;
+  inicio?: string;
+  fin?: string;
+}): string | null {
+  if (!e.periodoConAgenda || e.citas !== 0 || e.valor !== 0 || e.horizonte === null) return null;
+  const antesDelInicio = e.inicio !== undefined && e.horizonte < e.inicio;
+  const antesDelFin = e.fin !== undefined && e.horizonte < e.fin;
+  if (!antesDelInicio && !antesDelFin) return null;
+  return `Sin citas agendadas cargadas para este periodo: la agenda llega hasta el ${fechaDMA(e.horizonte)}.`;
+}
+
 /** Valor agendado dentro de [ini, fin], ambos inclusive. Para las barras por semana. */
 export function agendaEnRango(porDia: AgendaDia[], ini: string, fin: string): number {
   let total = 0;

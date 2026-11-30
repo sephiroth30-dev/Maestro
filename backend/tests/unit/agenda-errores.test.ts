@@ -1,4 +1,5 @@
 jest.mock('../../src/config/logger', () => ({ logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() } }));
+jest.mock('../../src/config/env', () => ({ env: { AGENDA_MESES_ADELANTE: 6 } }));
 jest.mock('../../src/config/redis', () => ({ flushReportesCache: jest.fn() }));
 jest.mock('../../src/connectors/rest.connector', () => ({ RestConfigSchema: {} }));
 jest.mock('../../src/services/normalizacion.service', () => ({ normalizeDescripcion: (s: string) => s }));

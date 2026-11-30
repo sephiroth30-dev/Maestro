@@ -8,6 +8,7 @@ exports.correoConfigurado = correoConfigurado;
 exports.remitenteCorreo = remitenteCorreo;
 const zod_1 = require("zod");
 const dotenv_1 = __importDefault(require("dotenv"));
+const agenda_ventana_js_1 = require("../services/agenda-ventana.js");
 dotenv_1.default.config();
 /** Variable opcional: vacía o solo espacios (p. ej. `SMTP_HOST=` en el .env) cuenta como no definida. */
 const opcional = zod_1.z
@@ -49,6 +50,9 @@ const envSchema = zod_1.z.object({
     SMTP_USER: opcional,
     SMTP_PASS: opcional,
     SMTP_FROM: opcional,
+    // ─── Agenda de citas ───
+    /** Meses por delante que se cargan de agenda (1–12, por defecto 6). Vacío o inválido → 6. */
+    AGENDA_MESES_ADELANTE: zod_1.z.string().optional().transform((v) => (0, agenda_ventana_js_1.parseMesesAdelante)(v)),
 });
 function validateEnv() {
     const result = envSchema.safeParse(process.env);
