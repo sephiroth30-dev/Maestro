@@ -432,6 +432,16 @@ export declare class RestConnector extends BaseConnector {
     private traducir;
     fetch(query: ConnectorQuery): Promise<DataSet>;
     /**
+     * UNA sola petición (sin recorrer páginas) y las filas CRUDAS: tal como las
+     * devuelve la API, con todos sus campos y objetos anidados.
+     *
+     * `fetch` pasa por `traducir`, que solo conserva los campos del `fieldMap` y
+     * serializa los objetos a texto; para descubrir qué campos existe de verdad hace
+     * falta la respuesta sin tocar. Es una ruta aparte: no cambia lo que hace `fetch`.
+     * Usa el mismo token y el mismo reintento por 401 que el resto.
+     */
+    fetchCrudo(query: ConnectorQuery): Promise<unknown[]>;
+    /**
      * Recorre las páginas hasta agotarlas.
      *
      * Se corta por tres vías, en orden: el total de páginas que informe la

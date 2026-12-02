@@ -73,6 +73,14 @@ afirma un mes que tiene semanas vacías. La respuesta lleva `cobertura.desde` y 
   última sincronización falló, se avisa. Fuera de horario no hay nada que esperar: la lectura de anoche no es un fallo. Mientras llegan las cifras de un filtro nuevo,
   la tarjeta se atenúa (se ven las del filtro anterior) (el motivo está en **Configuración → Diagnóstico → «Citas incumplidas (Reportes)»**).
 
+## ¿Reprogramada o incumplida? (pendiente de averiguar)
+
+**Hoy el sistema NO puede distinguirlas.** De cada cita solo se lee el estado (`P`/`C`/`I`/`L`), la fecha, el convenio, el procedimiento y el profesional (`agenda-mapeo.ts`); el resto de la respuesta de Medifolios se descarta, y no hay ningún campo, estado o doc que diga «reprogramada». Mientras tanto, **las incumplidas incluyen las que luego se reprogramaron** si Medifolios las deja en estado `I`; el número de la tarjeta es «citas que quedaron en estado incumplida», no «pacientes que faltaron y no volvieron».
+
+Para averiguar si Medifolios expone algo útil hay una herramienta de **solo lectura** en **Configuración → Diagnóstico de agenda → «Revisar campos de citas»** (`GET /api/admin/diagnostico/citas-campos`, solo ADMIN): hace **una** petición (máx. 200 citas), con el candado compartido (si hay una sincronización en curso responde «inténtalo en unos minutos»), y muestra la lista de campos que trae cada cita, en cuántas aparece y su tipo. **Privacidad:** nunca muestra valores de pacientes, documentos ni observaciones; solo enseña valores de campos tipo estado/motivo/origen/tipo con 12 valores distintos o menos, y cuenta —sin mostrar el texto— cuántas citas mencionan «reprogramada», «reagendada», «aplazada» o «cambio de fecha». «Copiar resultado» deja el resumen para compartirlo.
+
+Con ese resultado se decide el filtro: si existe un campo o motivo de reprogramación se separarán «Incumplidas» y «Reprogramadas» con certeza; si no existe, no se inventará un criterio (un cruce por paciente sería una estimación y requeriría guardar datos de pacientes).
+
 ## Dónde está en el código
 
 Backend: `services/incumplidas-plan.ts` (qué pedir, cobertura, resumen y % ; lógica pura), `services/incumplidas-sync.service.ts`,

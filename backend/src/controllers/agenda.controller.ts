@@ -6,6 +6,9 @@ import * as repo from '../repositories/agenda.repo.js';
 import * as incumplidasRepo from '../repositories/incumplidas.repo.js';
 import { agendaActiva, sincronizarCitasConCandado } from '../services/citas-sync.service.js';
 import { iniciarBacktest } from '../services/agenda-backtest.service.js';
+import { revisarCamposCitas } from '../services/citas-campos.service.js';
+import { parametrosDiagnostico } from '../services/citas-campos.js';
+import { logger } from '../config/logger.js';
 
 /**
  * Diagnóstico de la proyección por agenda (solo ADMIN).
@@ -99,5 +102,31 @@ export async function agendaRoutes(fastify: FastifyInstance): Promise<void> {
       return reply.status(409).send({ error: 'Conflict', message: r.motivo ?? 'No se pudo iniciar la evaluación.', statusCode: 409 });
     }
     return reply.status(202).send({ status: 'EN_PROCESO' });
+  });
+
+  // GET /api/admin/diagnostico/citas-campos?estado=I|C|P&dias=14&limite=100
+  // Qué campos trae /citas/listar (una sola petición, solo lectura, sin valores de pacientes
+  // ni texto libre). Toma el candado compartido: si está ocupado responde 409 sin esperar.
+  fastify.get('/admin/diagnostico/citas-campos', { preHandler: [...adminOnly] }, async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = parametrosDiagnostico(req.query as Record<string, unknown>);
+    if ('error' in params) {
+      return reply.status(400).send({ error: 'Bad Request', message: params.error, statusCode: 400 });
+    }
+    const conector = await conectorConAgenda();
+    if (!conector) {
+      return reply.status(400).send({ error: 'Bad Request', message: 'Activa «Agenda de citas» en el conector de Medifolios (Configuración → Fuentes).', statusCode: 400 });
+    }
+    try {
+      const r = await revisarCamposCitas(conector.id, params);
+      if (!r.ok) {
+        const codigo = r.motivo === 'ocupado' ? 409 : 400;
+        return reply.status(codigo).send({ error: codigo === 409 ? 'Conflict' : 'Bad Request', message: r.mensaje, statusCode: codigo });
+      }
+      return reply.send(r.resultado);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error('Diagnóstico de campos de citas: falló la petición', { conectorId: conector.id, error: message });
+      return reply.status(502).send({ error: 'Bad Gateway', message: message.slice(0, 300), statusCode: 502 });
+    }
   });
 }

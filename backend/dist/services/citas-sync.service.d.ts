@@ -31,6 +31,13 @@ export declare const statusDe: (msg: string) => number | null;
  * Nunca pide canceladas ni imagenología: no consumen la agenda.
  */
 export declare function pedirCitas(conector: Conector, cfg: ConfigAgenda, filtros: Record<string, string>): Promise<FilaCruda[]>;
+/**
+ * UNA página de citas, SIN mapear: las filas tal como las devuelve Medifolios (con
+ * todos sus campos). Es para el diagnóstico de campos; no la usa ninguna sincronización.
+ * Mismos parámetros fijos, credencial y token que `pedirCitas`; quien la llame debe
+ * tener el candado del conector.
+ */
+export declare function pedirCitasCrudas(conector: Conector, cfg: ConfigAgenda, filtros: Record<string, string>, limite: number): Promise<unknown[]>;
 /** Debe llamarse con el candado del conector en la mano. */
 export declare function sincronizarCitas(conectorId: string, opciones?: {
     manual?: boolean;

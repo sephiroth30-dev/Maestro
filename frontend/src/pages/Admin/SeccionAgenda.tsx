@@ -4,6 +4,7 @@ import {
   useAgendaDiagnostico, useSincronizarCitas, useEjecutarBacktest,
   type PermisoAgenda, type FilaBacktestAgenda,
 } from '../../api/reportes.js';
+import CamposCitasDiag from './CamposCitasDiag.js';
 
 const COP = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 const NUM = new Intl.NumberFormat('es-CO');
@@ -230,6 +231,9 @@ export default function SeccionAgenda(): React.ReactElement {
             </div>
           </div>
         </div>
+
+        {/* Campos que trae Medifolios (¿distingue reprogramadas de incumplidas?) */}
+        <CamposCitasDiag />
 
         {/* Permisos */}
         <h4 style={{ margin: '16px 0 4px' }}>Permisos del usuario de la API</h4>

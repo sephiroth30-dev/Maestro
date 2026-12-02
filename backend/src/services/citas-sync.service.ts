@@ -198,6 +198,23 @@ export async function pedirCitas(conector: Conector, cfg: ConfigAgenda, filtros:
   return (await inst.fetch({})).rows as FilaCruda[];
 }
 
+/**
+ * UNA página de citas, SIN mapear: las filas tal como las devuelve Medifolios (con
+ * todos sus campos). Es para el diagnóstico de campos; no la usa ninguna sincronización.
+ * Mismos parámetros fijos, credencial y token que `pedirCitas`; quien la llame debe
+ * tener el candado del conector.
+ */
+export async function pedirCitasCrudas(conector: Conector, cfg: ConfigAgenda, filtros: Record<string, string>, limite: number): Promise<unknown[]> {
+  const inst = connectorService.instantiateRestConCambios(conector, {
+    endpoint: cfg.endpointCitas,
+    dataPath: 'data.citas',
+    params: { ...filtros, incluirCanceladas: '0', incluirImagenologia: '0', pagina: '1', limite: String(limite) },
+    paginar: false,
+    loginRetryStatuses: [401],
+  });
+  return inst.fetchCrudo({});
+}
+
 // ─── Sincronización ───────────────────────────────────────────────────────────
 
 /** Debe llamarse con el candado del conector en la mano. */

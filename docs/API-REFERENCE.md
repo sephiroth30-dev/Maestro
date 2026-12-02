@@ -134,6 +134,7 @@ Tres advertencias que conviene respetar en cualquier cliente:
 | GET | `/api/diagnostico/agenda` | Estado de la proyección por agenda: sincronización, permisos (01010202 / 01041504), citas cargadas, convenios sin EPS, citas sin precio y último backtest. |
 | POST | `/api/diagnostico/agenda/sincronizar` | Sincroniza las citas ahora (202; segundo plano, ~1 min, con el candado del conector). |
 | POST | `/api/diagnostico/agenda/backtest` | Evalúa la precisión de la valoración con el último mes cerrado (202; segundo plano). |
+| GET | `/api/admin/diagnostico/citas-campos` | Solo ADMIN. Una sola petición de solo lectura a `/citas/listar` (`estado` I/C/P, `dias` ≤ 31, `limite` ≤ 200) que lista QUÉ CAMPOS trae Medifolios (presencia, conteo, tipo) y cuántas citas mencionan «reprogramada» o similar. Nunca devuelve valores de pacientes ni texto libre. 409 si hay una sincronización en curso (usa el mismo candado). |
 | GET | `/api/reportes/servicios/diagnostico` | Servicios sin clasificar. |
 | GET | `/api/diagnostico/sin-servicio` | Descripciones del origen sin servicio asignado. |
 | GET | `/api/diagnostico/sin-profesional` | Registros sin profesional. |

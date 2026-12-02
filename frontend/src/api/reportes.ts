@@ -565,6 +565,41 @@ export function useEjecutarBacktest() {
   });
 }
 
+// ─── Diagnóstico de campos de citas (solo ADMIN) ─────────────────────────────
+
+export type EstadoCamposCitas = 'I' | 'C' | 'P';
+
+export interface RutaCampoCita {
+  ruta: string;
+  /** Filas que traen la ruta. */
+  filas: number;
+  /** Filas con un valor no vacío. */
+  conValor: number;
+  tipos: string[];
+  /** Parece identificar personas: el servidor nunca envía sus valores. */
+  sensible: boolean;
+  /** Solo rutas de lista blanca con pocos valores distintos. */
+  valores?: Array<{ valor: string | number; filas: number }>;
+  distintos?: number;
+}
+
+export interface CamposCitasResultado {
+  estado: EstadoCamposCitas;
+  rango: { desde: string; hasta: string };
+  totalFilas: number;
+  ejecutadoEn: string;
+  rutas: RutaCampoCita[];
+  coincidenciasReprogramacion: Array<{ ruta: string; filas: number }>;
+}
+
+/** Una sola petición a Medifolios por clic: por eso es una mutación y no una consulta automática. */
+export function useRevisarCamposCitas() {
+  return useMutation({
+    mutationFn: async (estado: EstadoCamposCitas) =>
+      (await apiClient.get<CamposCitasResultado>('/admin/diagnostico/citas-campos', { params: { estado } })).data,
+  });
+}
+
 export interface SinEntidadRow {
   nombre_raw: string | null;
   cnt: number;
