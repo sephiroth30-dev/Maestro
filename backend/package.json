@@ -1,6 +1,6 @@
 {
   "name": "neurofic-backend",
-  "version": "1.9.23",
+  "version": "1.9.24",
   "description": "Neurofic Admin Dashboard - Backend API",
   "main": "dist/index.js",
   "scripts": {
