@@ -82,10 +82,22 @@ const GRID: { x: number; y: number; fill: string }[] = [
   { x: 173, y: 158, fill: '#7D7C7E' },   // 49%
 ];
 
+// Diciembre (hora de Colombia): el cerebro lleva gorro de Navidad (public/gorro-navidad.png, capa de tela con su
+// sombra, dibujada para esta silueta). El viewBox crece hacia arriba para que quepa; el rect rojo sigue siendo un
+// <rect>, así public/temporada.js lo encuentra igual.
+function esDiciembre(): boolean {
+  try {
+    return new Date().toLocaleString('en-US', { timeZone: 'America/Bogota', month: 'numeric' }) === '12';
+  } catch {
+    return new Date().getMonth() === 11;
+  }
+}
+
 export default function NeuroficLogo({ size = 80, className }: Props): React.ReactElement {
+  const gorro = esDiciembre();
   return (
     <svg
-      viewBox="0 0 220 188"
+      viewBox={gorro ? '-4 -94 232 284' : '0 0 220 188'}
       width={size}
       height={size}
       xmlns="http://www.w3.org/2000/svg"
@@ -115,6 +127,8 @@ export default function NeuroficLogo({ size = 80, className }: Props): React.Rea
           />
         ))}
       </g>
+
+      {gorro && <image href="/gorro-navidad.png" x={-4} y={-94} width={232} height={284} />}
     </svg>
   );
 }

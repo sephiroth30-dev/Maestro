@@ -86,13 +86,13 @@
       if(m&&(m.length<4||+m[3]>.5)){ return (.299*m[0]+.587*m[1]+.114*m[2])<120; } }
     return false; }
 
-  /* el cuadro rojo: en un SVG es el rect rojo; en una imagen se busca por color */
+  /* el cuadro rojo: en un SVG es el rect rojo; en una imagen se busca por el rojo exacto de marca (#ed1941), no por cualquier rojo: en diciembre el logo lleva gorro rojo */
   var cache={};
   function rojoImg(img){
     if(cache[img.src]) return cache[img.src];
     try{ var w=img.naturalWidth,h=img.naturalHeight, c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d'); x.drawImage(img,0,0);
       var d=x.getImageData(0,0,w,h).data, x0=w,y0=h,x1=-1,y1=-1;
-      for(var y=0;y<h;y++) for(var i=0;i<w;i++){ var p=(y*w+i)*4; if(d[p+3]>200&&d[p]>190&&d[p+1]<90&&d[p+2]<120){ if(i<x0)x0=i; if(i>x1)x1=i; if(y<y0)y0=y; if(y>y1)y1=y; } }
+      for(var y=0;y<h;y++) for(var i=0;i<w;i++){ var p=(y*w+i)*4; if(d[p+3]>200&&d[p]>215&&d[p+1]<50&&d[p+2]>=48&&d[p+2]<=90){ if(i<x0)x0=i; if(i>x1)x1=i; if(y<y0)y0=y; if(y>y1)y1=y; } }
       if(x1<0) return null;
       return (cache[img.src]={x:x0/w,y:y0/h,w:(x1-x0+1)/w,h:(y1-y0+1)/h,nw:w,nh:h});
     }catch(e){ return null; }
