@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { getPacientes, getDetalleAtenciones } from '../services/pacientes.service.js';
 import { requireAuth } from '../middlewares/auth.middleware.js';
 import { requireRole } from '../middlewares/rbac.middleware.js';
+import { mesAnioEnBogota } from '../services/agenda-ventana.js';
+import { enforceAdmisionesPeriod } from '../services/periodo-admisiones.js';
 
 const REPORTES_ROLES = ['ADMIN', 'GERENCIA', 'DIRECCION', 'FACTURACION', 'COORDINADORA', 'ADMISIONES'] as const;
 
@@ -22,12 +24,12 @@ const querySchema = z.object({
   mes_idx: z
     .string()
     .optional()
-    .transform((v) => (v ? parseInt(v, 10) : new Date().getMonth() + 1))
+    .transform((v) => (v ? parseInt(v, 10) : mesAnioEnBogota().mes))
     .pipe(z.number().min(1).max(12)),
   anio: z
     .string()
     .optional()
-    .transform((v) => (v ? parseInt(v, 10) : new Date().getFullYear()))
+    .transform((v) => (v ? parseInt(v, 10) : mesAnioEnBogota().anio))
     .pipe(z.number().min(2020).max(2100)),
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -47,29 +49,8 @@ const detalleSchema = querySchema.extend({
     .pipe(z.number().min(1).max(DETALLE_MAX)),
 });
 
-/**
- * ADMISIONES sólo ve el mes en curso.
- *
- * Es imprescindible anular también `start_date`/`end_date`: `buildDateWhere`
- * PREFIERE el rango y descarta `mes_idx`/`anio` cuando ambas fechas vienen, así
- * que sobrescribir solo el mes deja el candado abierto — bastaría pedir
- * `?start_date=2020-01-01&end_date=2030-12-31` para llevarse el histórico
- * completo, y en `/detalle-atenciones` eso son nombres y documentos de paciente.
- */
-function enforceAdmisionesPeriod<T extends { mes_idx: number; anio: number; start_date?: string; end_date?: string }>(
-  rol: string,
-  params: T,
-): T {
-  if (rol !== 'ADMISIONES') return params;
-  const hoy = new Date();
-  return {
-    ...params,
-    mes_idx: hoy.getMonth() + 1,
-    anio: hoy.getFullYear(),
-    start_date: undefined,
-    end_date: undefined,
-  };
-}
+// ADMISIONES sólo ve el mes en curso (hora de Colombia): ver periodo-admisiones.ts.
+// En `/detalle-atenciones` el histórico completo son nombres y documentos de paciente.
 
 export async function registerPacientesController(fastify: FastifyInstance): Promise<void> {
   // GET /api/reportes/pacientes

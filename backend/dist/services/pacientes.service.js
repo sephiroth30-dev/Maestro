@@ -42,6 +42,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.getPacientes = getPacientes;
 exports.getDetalleAtenciones = getDetalleAtenciones;
 const repo = __importStar(require("../repositories/pacientes.repo.js"));
+const agenda_ventana_js_1 = require("./agenda-ventana.js");
 const MESES = [
     '', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
     'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
@@ -54,9 +55,10 @@ async function getPacientes(p) {
     // desborda al mes siguiente (31-ago menos 11 meses da 1-oct, no 1-sep) y la
     // ventana quedaba en 11 meses la mitad del año. Además la conexión usa
     // timezone '+00:00', así que las fechas deben construirse en UTC.
-    const hoyRef = new Date();
+    // El año por defecto es el de la hora de Colombia, no el del reloj UTC.
+    const { mes: mesHoy, anio: anioHoy } = (0, agenda_ventana_js_1.mesAnioEnBogota)();
     const fin = p.endDate
-        ?? new Date(Date.UTC(p.anio ?? hoyRef.getUTCFullYear(), p.mesIdx ?? 12, 0, 23, 59, 59));
+        ?? new Date(Date.UTC(p.anio ?? anioHoy, p.mesIdx ?? 12, 0, 23, 59, 59));
     const ini = new Date(Date.UTC(fin.getUTCFullYear(), fin.getUTCMonth() - 11, 1));
     const [cobertura, resumen, nuevos, frecuencia, porPagador, multiPagador, porServicio, retencion] = await Promise.all([
         repo.getCobertura(p),
@@ -74,8 +76,7 @@ async function getPacientes(p) {
     // el mes en curso y también el anterior: puntuar octubre contra los tres días
     // que lleva noviembre daría un 3 % que se leería como un desplome. Los no
     // puntuables van como null y la gráfica los dibuja como hueco, no como cero.
-    const hoy = new Date();
-    const mesActualKey = hoy.getUTCFullYear() * 12 + (hoy.getUTCMonth() + 1);
+    const mesActualKey = anioHoy * 12 + mesHoy;
     return {
         cobertura: {
             ...cobertura.global,

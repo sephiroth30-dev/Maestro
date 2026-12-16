@@ -46,40 +46,25 @@ const rbac_middleware_js_1 = require("../middlewares/rbac.middleware.js");
 const auditoria_repo_js_1 = require("../repositories/auditoria.repo.js");
 const redis_js_1 = require("../config/redis.js");
 const fuente_activa_service_js_1 = require("../services/fuente-activa.service.js");
+const agenda_ventana_js_1 = require("../services/agenda-ventana.js");
+const periodo_admisiones_js_1 = require("../services/periodo-admisiones.js");
 // ─── Constants ────────────────────────────────────────────────────────────────
 const REPORTES_ROLES = ['ADMIN', 'GERENCIA', 'DIRECCION', 'FACTURACION', 'COORDINADORA', 'ADMISIONES'];
-// ADMISIONES can only see current month — override any period params.
-//
-// start_date/end_date must be cleared too: buildDateWhere PREFERS the range and
-// ignores mes_idx/anio when both dates are present, so overriding only the month
-// left the lock open — ?start_date=2020-01-01&end_date=2030-12-31 returned the
-// full history.
-function enforceAdmisionesPeriod(rol, params) {
-    if (rol !== 'ADMISIONES')
-        return params;
-    const now = new Date();
-    return {
-        ...params,
-        mes_idx: now.getMonth() + 1,
-        anio: now.getFullYear(),
-        start_date: undefined,
-        end_date: undefined,
-    };
-}
+// ADMISIONES solo ve el mes en curso (hora de Colombia): ver periodo-admisiones.ts.
 // ─── Zod schemas ──────────────────────────────────────────────────────────────
-const now = new Date();
-const DEFAULT_MES = now.getMonth() + 1;
-const DEFAULT_ANIO = now.getFullYear();
+// Los valores por defecto se calculan por petición (no al cargar el módulo) y con
+// la hora de Colombia: un proceso vivo al cambiar de mes seguiría con el mes viejo,
+// y el reloj UTC del servidor adelanta el mes entre las 7 p. m. y las 11:59 p. m.
 const mesAnioSchema = zod_1.z.object({
     mes_idx: zod_1.z
         .string()
         .optional()
-        .transform((v) => (v ? parseInt(v, 10) : DEFAULT_MES))
+        .transform((v) => (v ? parseInt(v, 10) : (0, agenda_ventana_js_1.mesAnioEnBogota)().mes))
         .pipe(zod_1.z.number().min(1).max(12)),
     anio: zod_1.z
         .string()
         .optional()
-        .transform((v) => (v ? parseInt(v, 10) : DEFAULT_ANIO))
+        .transform((v) => (v ? parseInt(v, 10) : (0, agenda_ventana_js_1.mesAnioEnBogota)().anio))
         .pipe(zod_1.z.number().min(2020).max(2100)),
 });
 const diaSemanaField = zod_1.z.string()
@@ -144,7 +129,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol = request.user?.rol ?? '';
-        const { mes_idx, anio, start_date, end_date } = enforceAdmisionesPeriod(userRol, parsed.data);
+        const { mes_idx, anio, start_date, end_date } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol, parsed.data);
         const { entidad_id, dia_semana } = parsed.data;
         const result = await reportes_service_js_1.reportesService.getKpis({
             mesIdx: mes_idx,
@@ -187,7 +172,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol = request.user?.rol ?? '';
-        const { mes_idx, anio, start_date, end_date } = enforceAdmisionesPeriod(userRol, parsed.data);
+        const { mes_idx, anio, start_date, end_date } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol, parsed.data);
         const result = await reportes_service_js_1.reportesService.getAgenda({
             mesIdx: mes_idx,
             anio,
@@ -214,7 +199,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol = request.user?.rol ?? '';
-        const { mes_idx, anio, start_date, end_date } = enforceAdmisionesPeriod(userRol, parsed.data);
+        const { mes_idx, anio, start_date, end_date } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol, parsed.data);
         const result = await reportes_service_js_1.reportesService.getIncumplidas({
             mesIdx: mes_idx,
             anio,
@@ -236,7 +221,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol2 = request.user?.rol ?? '';
-        const { mes_idx: mes_idx2, anio: anio2, start_date, end_date } = enforceAdmisionesPeriod(userRol2, parsed.data);
+        const { mes_idx: mes_idx2, anio: anio2, start_date, end_date } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol2, parsed.data);
         const { dia_semana } = parsed.data;
         const result = await reportes_service_js_1.reportesService.getEntidades({
             mesIdx: mes_idx2,
@@ -258,7 +243,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol3 = request.user?.rol ?? '';
-        const { mes_idx: mes_idx3, anio: anio3, start_date, end_date } = enforceAdmisionesPeriod(userRol3, parsed.data);
+        const { mes_idx: mes_idx3, anio: anio3, start_date, end_date } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol3, parsed.data);
         const result = await reportes_service_js_1.reportesService.getCumplimientoSemanal({
             mesIdx: mes_idx3,
             anio: anio3,
@@ -278,7 +263,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol4 = request.user?.rol ?? '';
-        const { mes_idx: mes_idx4, anio: anio4, start_date: sd4, end_date: ed4 } = enforceAdmisionesPeriod(userRol4, parsed.data);
+        const { mes_idx: mes_idx4, anio: anio4, start_date: sd4, end_date: ed4 } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol4, parsed.data);
         const result = await reportes_service_js_1.reportesService.getDiasSemana({
             mesIdx: mes_idx4,
             anio: anio4,
@@ -314,7 +299,7 @@ async function registerReportesController(fastify) {
             });
         }
         const userRol5 = request.user?.rol ?? '';
-        const { mes_idx: mes_idx5, anio: anio5, start_date, end_date } = enforceAdmisionesPeriod(userRol5, parsed.data);
+        const { mes_idx: mes_idx5, anio: anio5, start_date, end_date } = (0, periodo_admisiones_js_1.enforceAdmisionesPeriod)(userRol5, parsed.data);
         const { entidad_id, dia_semana } = parsed.data;
         const result = await reportes_service_js_1.reportesService.getServicios({
             mesIdx: mes_idx5,

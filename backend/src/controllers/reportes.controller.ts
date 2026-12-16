@@ -25,48 +25,30 @@ import { requireRole } from '../middlewares/rbac.middleware.js';
 import { auditoriaRepo, ACCION } from '../repositories/auditoria.repo.js';
 import { flushReportesCache } from '../config/redis.js';
 import { sqlFiltroFuente } from '../services/fuente-activa.service.js';
+import { mesAnioEnBogota } from '../services/agenda-ventana.js';
+import { enforceAdmisionesPeriod } from '../services/periodo-admisiones.js';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const REPORTES_ROLES = ['ADMIN', 'GERENCIA', 'DIRECCION', 'FACTURACION', 'COORDINADORA', 'ADMISIONES'] as const;
 
-// ADMISIONES can only see current month — override any period params.
-//
-// start_date/end_date must be cleared too: buildDateWhere PREFERS the range and
-// ignores mes_idx/anio when both dates are present, so overriding only the month
-// left the lock open — ?start_date=2020-01-01&end_date=2030-12-31 returned the
-// full history.
-function enforceAdmisionesPeriod<T extends { mes_idx: number; anio: number; start_date?: string; end_date?: string }>(
-  rol: string,
-  params: T,
-): T {
-  if (rol !== 'ADMISIONES') return params;
-  const now = new Date();
-  return {
-    ...params,
-    mes_idx: now.getMonth() + 1,
-    anio: now.getFullYear(),
-    start_date: undefined,
-    end_date: undefined,
-  };
-}
+// ADMISIONES solo ve el mes en curso (hora de Colombia): ver periodo-admisiones.ts.
 
 // ─── Zod schemas ──────────────────────────────────────────────────────────────
 
-const now = new Date();
-const DEFAULT_MES = now.getMonth() + 1;
-const DEFAULT_ANIO = now.getFullYear();
-
+// Los valores por defecto se calculan por petición (no al cargar el módulo) y con
+// la hora de Colombia: un proceso vivo al cambiar de mes seguiría con el mes viejo,
+// y el reloj UTC del servidor adelanta el mes entre las 7 p. m. y las 11:59 p. m.
 const mesAnioSchema = z.object({
   mes_idx: z
     .string()
     .optional()
-    .transform((v) => (v ? parseInt(v, 10) : DEFAULT_MES))
+    .transform((v) => (v ? parseInt(v, 10) : mesAnioEnBogota().mes))
     .pipe(z.number().min(1).max(12)),
   anio: z
     .string()
     .optional()
-    .transform((v) => (v ? parseInt(v, 10) : DEFAULT_ANIO))
+    .transform((v) => (v ? parseInt(v, 10) : mesAnioEnBogota().anio))
     .pipe(z.number().min(2020).max(2100)),
 });
 

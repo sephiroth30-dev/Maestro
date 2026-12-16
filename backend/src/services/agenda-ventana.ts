@@ -21,6 +21,16 @@ export function hoyEnBogota(ahora: Date): string {
   return `${l.getUTCFullYear()}-${pad(l.getUTCMonth() + 1)}-${pad(l.getUTCDate())}`;
 }
 
+/**
+ * Mes (1-12) y año actuales en la clínica. Es la única fuente para decidir «el mes
+ * en curso» en reportes: de 7:00 p. m. a 11:59 p. m. del último día del mes el reloj
+ * UTC del servidor ya está en el mes siguiente (y a fin de año, en el año siguiente).
+ */
+export function mesAnioEnBogota(ahora: Date = new Date()): { mes: number; anio: number } {
+  const l = aBogota(ahora);
+  return { mes: l.getUTCMonth() + 1, anio: l.getUTCFullYear() };
+}
+
 /** Meses por delante que se cargan de agenda si no se configura otra cosa. */
 export const MESES_ADELANTE_DEFECTO = 6;
 export const MESES_ADELANTE_MIN = 1;
