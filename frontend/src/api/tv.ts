@@ -82,7 +82,7 @@ export interface EstadoTv {
   previa: { fecha: string; puntos: PuntoTvApi[] } | null;
   vs_previa: VsPreviaApi | null;
   eps: EpsTvApi[];
-  dias_mes: { meta_dia: number; dias: Array<{ fecha: string; facturado: number }> };
+  dias_mes: { meta_dia: number; dias: Array<{ fecha: string; facturado: number }>; festivos: string[] };
   actualizado: { consumos: string | null; citas: string | null; cadencia_consumos_min: number | null };
 }
 

@@ -12,6 +12,8 @@ import {
 import { hoyEnBogota } from './agenda-ventana.js';
 import * as incumplidasRepo from '../repositories/incumplidas.repo.js';
 import { armarIncumplidas, periodoDeFiltro, type IncumplidasResultado } from './incumplidas-plan.js';
+import { contarDiasHabiles, diasHabilesRestantesDesde } from './dias-habiles.js';
+import { diasHabilesDelMes } from './tv-serie.js';
 
 // Colombia is UTC-5 with no DST. All "today" logic must use Colombia time,
 // not the UTC clock of the Hostinger server.
@@ -31,6 +33,8 @@ export interface KpisResult {
   proyeccion_cumplimiento_pct: number;
   dias_transcurridos: number;
   dias_restantes: number;
+  /** Días hábiles (lunes a viernes sin festivos) del periodo: el rango pedido o el mes completo. */
+  dias_habiles: number;
   facturacion_hoy: number;
   promedio_diario: number;
   semanas_en_meta: number;
@@ -149,26 +153,12 @@ function makeCacheKey(base: string, mesIdx: number, anio: number, startDate?: Da
 // ─── Business day helpers ─────────────────────────────────────────────────────
 
 /**
- * Returns the number of remaining Mon-Fri days in the month from today (exclusive).
+ * Returns the number of remaining business days (Mon-Fri, excluding Colombian holidays)
+ * in the month from today (exclusive). The clinic does not work on holidays.
  */
 function diasHabilesRestantes(mesIdx: number, anio: number): number {
-  const today = getColombiaDate(); // use clinic's local calendar, not server UTC
-  const todayDate = today.getUTCDate();
-  const todayMonth = today.getUTCMonth() + 1;
-  const todayYear = today.getUTCFullYear();
-
-  // Last day of the month
-  const lastDay = new Date(Date.UTC(anio, mesIdx, 0)).getUTCDate();
-
-  let remaining = 0;
-  const startDay = (todayYear === anio && todayMonth === mesIdx) ? todayDate + 1 : 1;
-
-  for (let d = startDay; d <= lastDay; d++) {
-    const dow = new Date(Date.UTC(anio, mesIdx - 1, d)).getUTCDay();
-    if (dow >= 1 && dow <= 5) remaining++;
-  }
-
-  return remaining;
+  // use clinic's local calendar, not server UTC
+  return diasHabilesRestantesDesde(mesIdx, anio, getColombiaDate());
 }
 
 /**
@@ -230,17 +220,10 @@ function getSemanasEnRango(
 }
 
 /**
- * Count Mon-Fri days in [start, end] inclusive (UTC dates).
+ * Count business days (Mon-Fri, excluding Colombian holidays) in [start, end] inclusive (UTC dates).
  */
 function countWorkingDays(start: Date, end: Date): number {
-  let count = 0;
-  const cur = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
-  while (cur.getTime() <= end.getTime()) {
-    const dow = cur.getUTCDay();
-    if (dow >= 1 && dow <= 5) count++;
-    cur.setUTCDate(cur.getUTCDate() + 1);
-  }
-  return count;
+  return contarDiasHabiles(start, end);
 }
 
 /**
@@ -361,6 +344,9 @@ class ReportesService {
       proyeccion_cumplimiento_pct: Math.round(proyeccionCumplimientoPct * 10) / 10,
       dias_transcurridos: diasTranscurridos,
       dias_restantes: diasRestantes,
+      dias_habiles: isRangeMode && startDate && endDate
+        ? countWorkingDays(startDate, endDate)
+        : diasHabilesDelMes(anio, mesIdx),
       facturacion_hoy: facturacionHoy,
       promedio_diario: Math.round(promedioDiario),
       semanas_en_meta: semanasEnMeta,

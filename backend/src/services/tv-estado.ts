@@ -10,6 +10,7 @@ import type { AgendaResultado } from './agenda-periodo.js';
 import { enHorarioLaboral } from './agenda-ventana.js';
 import { resumenCitasHoy, type CitaDia, type ResumenCitasHoy } from './tv-movimientos.js';
 import { aIso } from './agenda-periodo.js';
+import { festivosColombia } from './festivos-co.js';
 import { compararConPrevia, diasHabilesDelMes, variacionPct, type PuntoSerie, type VsPrevia } from './tv-serie.js';
 
 /** Horario de trabajo de la clínica, hora de Colombia: lunes a sábado, de 6:00 a 19:59. */
@@ -148,7 +149,12 @@ export interface EstadoTv {
   vs_previa: VsPrevia | null;
   eps: EpsTv[];
   /** Velas diarias: lo facturado cada día del mes y la meta diaria (presupuesto ÷ días hábiles). */
-  dias_mes: { meta_dia: number; dias: Array<{ fecha: string; facturado: number }> };
+  dias_mes: {
+    meta_dia: number;
+    dias: Array<{ fecha: string; facturado: number }>;
+    /** Festivos del mes (`YYYY-MM-DD`): no son días hábiles y las velas no los juzgan contra la meta. */
+    festivos: string[];
+  };
   actualizado: {
     consumos: string | null;
     citas: string | null;
@@ -212,6 +218,7 @@ export function armarEstadoTv(e: EntradaEstadoTv): EstadoTv {
   const resumen = resumenCitasHoy(esDeHoy ? e.citasDia!.citas : []);
   const k = e.kpis;
   const agendaMes = e.agendaMes.total;
+  const prefijoMes = `${e.anio}-${String(e.mesIdx).padStart(2, '0')}-`;
 
   return {
     generado_en: e.ahora.toISOString(),
@@ -260,6 +267,7 @@ export function armarEstadoTv(e: EntradaEstadoTv): EstadoTv {
     dias_mes: {
       meta_dia: Math.round(k.presupuesto / Math.max(1, diasHabilesDelMes(e.anio, e.mesIdx))),
       dias: e.diarios.map((d) => ({ fecha: d.fecha, facturado: Math.round(d.total) })),
+      festivos: festivosColombia(e.anio).filter((f) => f.startsWith(prefijoMes)),
     },
     movimientos: e.movimientos.map((m) => ({ tipo: m.tipo, cantidad: m.cantidad, valor: m.valor, detectado_en: aIso(m.creado) })),
     actualizado: { consumos: e.consumosActualizado, citas: e.agendaMes.actualizado_en, cadencia_consumos_min: e.cadenciaConsumosMin },

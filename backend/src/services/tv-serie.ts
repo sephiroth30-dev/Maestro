@@ -7,6 +7,8 @@
  * historial intradía.
  */
 
+import { esDiaHabil } from './dias-habiles.js';
+
 const OFFSET_BOGOTA_MS = -5 * 3_600_000;
 
 export interface PuntoSerie {
@@ -66,13 +68,15 @@ export function compararConPrevia(
   };
 }
 
-/** Días hábiles (lunes a viernes) de un mes: con ellos se reparte la meta mensual en meta diaria. */
+/**
+ * Días hábiles (lunes a viernes, sin festivos de Colombia) de un mes: con ellos se reparte la meta
+ * mensual en meta diaria.
+ */
 export function diasHabilesDelMes(anio: number, mesIdx: number): number {
   const ultimo = new Date(Date.UTC(anio, mesIdx, 0)).getUTCDate();
   let n = 0;
   for (let d = 1; d <= ultimo; d++) {
-    const dow = new Date(Date.UTC(anio, mesIdx - 1, d)).getUTCDay();
-    if (dow >= 1 && dow <= 5) n++;
+    if (esDiaHabil(anio, mesIdx, d)) n++;
   }
   return n;
 }

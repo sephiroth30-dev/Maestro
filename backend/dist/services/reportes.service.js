@@ -45,6 +45,8 @@ const agenda_periodo_js_1 = require("./agenda-periodo.js");
 const agenda_ventana_js_1 = require("./agenda-ventana.js");
 const incumplidasRepo = __importStar(require("../repositories/incumplidas.repo.js"));
 const incumplidas_plan_js_1 = require("./incumplidas-plan.js");
+const dias_habiles_js_1 = require("./dias-habiles.js");
+const tv_serie_js_1 = require("./tv-serie.js");
 // Colombia is UTC-5 with no DST. All "today" logic must use Colombia time,
 // not the UTC clock of the Hostinger server.
 function getColombiaDate() {
@@ -109,23 +111,12 @@ function makeCacheKey(base, mesIdx, anio, startDate, endDate, extra) {
 }
 // ─── Business day helpers ─────────────────────────────────────────────────────
 /**
- * Returns the number of remaining Mon-Fri days in the month from today (exclusive).
+ * Returns the number of remaining business days (Mon-Fri, excluding Colombian holidays)
+ * in the month from today (exclusive). The clinic does not work on holidays.
  */
 function diasHabilesRestantes(mesIdx, anio) {
-    const today = getColombiaDate(); // use clinic's local calendar, not server UTC
-    const todayDate = today.getUTCDate();
-    const todayMonth = today.getUTCMonth() + 1;
-    const todayYear = today.getUTCFullYear();
-    // Last day of the month
-    const lastDay = new Date(Date.UTC(anio, mesIdx, 0)).getUTCDate();
-    let remaining = 0;
-    const startDay = (todayYear === anio && todayMonth === mesIdx) ? todayDate + 1 : 1;
-    for (let d = startDay; d <= lastDay; d++) {
-        const dow = new Date(Date.UTC(anio, mesIdx - 1, d)).getUTCDay();
-        if (dow >= 1 && dow <= 5)
-            remaining++;
-    }
-    return remaining;
+    // use clinic's local calendar, not server UTC
+    return (0, dias_habiles_js_1.diasHabilesRestantesDesde)(mesIdx, anio, getColombiaDate());
 }
 /**
  * Splits a month into Sun-Sat week segments.
@@ -173,18 +164,10 @@ function getSemanasEnRango(startDate, endDate) {
     return semanas;
 }
 /**
- * Count Mon-Fri days in [start, end] inclusive (UTC dates).
+ * Count business days (Mon-Fri, excluding Colombian holidays) in [start, end] inclusive (UTC dates).
  */
 function countWorkingDays(start, end) {
-    let count = 0;
-    const cur = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()));
-    while (cur.getTime() <= end.getTime()) {
-        const dow = cur.getUTCDay();
-        if (dow >= 1 && dow <= 5)
-            count++;
-        cur.setUTCDate(cur.getUTCDate() + 1);
-    }
-    return count;
+    return (0, dias_habiles_js_1.contarDiasHabiles)(start, end);
 }
 /**
  * Prorated sum of monthly presupuestos for the date range.
@@ -282,6 +265,9 @@ class ReportesService {
             proyeccion_cumplimiento_pct: Math.round(proyeccionCumplimientoPct * 10) / 10,
             dias_transcurridos: diasTranscurridos,
             dias_restantes: diasRestantes,
+            dias_habiles: isRangeMode && startDate && endDate
+                ? countWorkingDays(startDate, endDate)
+                : (0, tv_serie_js_1.diasHabilesDelMes)(anio, mesIdx),
             facturacion_hoy: facturacionHoy,
             promedio_diario: Math.round(promedioDiario),
             semanas_en_meta: semanasEnMeta,

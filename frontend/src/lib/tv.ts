@@ -356,7 +356,7 @@ export interface Vela {
   facturado: number;
   /** `futura` aún no llega; `hoy` está en curso; `pasada` ya cerró. */
   estado: 'pasada' | 'hoy' | 'futura';
-  /** Solo los días hábiles (lunes a viernes) se juzgan contra la meta diaria; el sábado es neutro. */
+  /** Solo los días hábiles (lunes a viernes, sin festivos) se juzgan contra la meta diaria; el sábado y los festivos son neutros. */
   juzgable: boolean;
   /** `true` = alcanzó la meta del día; `null` si no se juzga (sábado, hoy, futura, sin dato o sin meta). */
   cumple: boolean | null;
@@ -372,16 +372,20 @@ export const UMBRAL_MEDIO = 0.8;
 /**
  * Un día por vela, de todo el mes salvo domingos, con su estado frente a la meta diaria.
  * Sin meta (`metaDia ≤ 0`: presupuesto sin cargar) NO se juzga ningún día: todo «cumpliría» una meta de $0.
- * Un día pasado sin ningún dato (festivo, antes de empezar a cargar) es «sin dato», no «no cumplió».
+ * Un día pasado sin ningún dato (antes de empezar a cargar) es «sin dato», no «no cumplió».
+ * Los festivos de Colombia los calcula el servidor (`festivos`): no son hábiles, así que no se juzgan
+ * contra la meta aunque caigan de lunes a viernes.
  */
 export function velasDelMes(
   hoy: string,
   dias: ReadonlyArray<{ fecha: string; facturado: number }>,
   metaDia: number,
+  festivos: ReadonlyArray<string> = [],
 ): Vela[] {
   const [y, m] = hoy.split('-').map(Number) as [number, number];
   const ultimo = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const por = new Map(dias.map((d) => [d.fecha, d.facturado]));
+  const esFestivo = new Set(festivos);
   const out: Vela[] = [];
   for (let d = 1; d <= ultimo; d++) {
     const fecha = `${y}-${pad(m)}-${pad(d)}`;
@@ -390,7 +394,7 @@ export function velasDelMes(
     const estado: Vela['estado'] = fecha < hoy ? 'pasada' : fecha === hoy ? 'hoy' : 'futura';
     const facturado = por.get(fecha) ?? 0;
     const sinDato = estado === 'pasada' && !por.has(fecha);
-    const juzgable = diaSemana >= 1 && diaSemana <= 5 && estado === 'pasada' && !sinDato && metaDia > 0;
+    const juzgable = diaSemana >= 1 && diaSemana <= 5 && !esFestivo.has(fecha) && estado === 'pasada' && !sinDato && metaDia > 0;
     const ratio = juzgable ? facturado / metaDia : null;
     out.push({
       fecha, dia: d, diaSemana, facturado, estado, juzgable, cumple: juzgable ? facturado >= metaDia : null, sinDato,

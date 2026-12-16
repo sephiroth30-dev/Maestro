@@ -14,6 +14,7 @@ exports.armarEstadoTv = armarEstadoTv;
 const agenda_ventana_js_1 = require("./agenda-ventana.js");
 const tv_movimientos_js_1 = require("./tv-movimientos.js");
 const agenda_periodo_js_1 = require("./agenda-periodo.js");
+const festivos_co_js_1 = require("./festivos-co.js");
 const tv_serie_js_1 = require("./tv-serie.js");
 /** Horario de trabajo de la clínica, hora de Colombia: lunes a sábado, de 6:00 a 19:59. */
 exports.HORA_INICIO = 6;
@@ -91,6 +92,7 @@ function armarEstadoTv(e) {
     const resumen = (0, tv_movimientos_js_1.resumenCitasHoy)(esDeHoy ? e.citasDia.citas : []);
     const k = e.kpis;
     const agendaMes = e.agendaMes.total;
+    const prefijoMes = `${e.anio}-${String(e.mesIdx).padStart(2, '0')}-`;
     return {
         generado_en: e.ahora.toISOString(),
         hoy: e.hoy,
@@ -134,6 +136,7 @@ function armarEstadoTv(e) {
         dias_mes: {
             meta_dia: Math.round(k.presupuesto / Math.max(1, (0, tv_serie_js_1.diasHabilesDelMes)(e.anio, e.mesIdx))),
             dias: e.diarios.map((d) => ({ fecha: d.fecha, facturado: Math.round(d.total) })),
+            festivos: (0, festivos_co_js_1.festivosColombia)(e.anio).filter((f) => f.startsWith(prefijoMes)),
         },
         movimientos: e.movimientos.map((m) => ({ tipo: m.tipo, cantidad: m.cantidad, valor: m.valor, detectado_en: (0, agenda_periodo_js_1.aIso)(m.creado) })),
         actualizado: { consumos: e.consumosActualizado, citas: e.agendaMes.actualizado_en, cadencia_consumos_min: e.cadenciaConsumosMin },

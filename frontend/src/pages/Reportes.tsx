@@ -177,18 +177,6 @@ function getCurrentMonthRange(): { start: string; end: string } {
   return { start: fmt(firstDay), end: fmt(lastDay) };
 }
 
-function countWorkingDaysInRange(start: string, end: string): number {
-  let count = 0;
-  const cur = new Date(start + 'T00:00:00Z');
-  const endDate = new Date(end + 'T00:00:00Z');
-  while (cur <= endDate) {
-    const dow = cur.getUTCDay();
-    if (dow >= 1 && dow <= 5) count++;
-    cur.setUTCDate(cur.getUTCDate() + 1);
-  }
-  return count;
-}
-
 // ─── Días de semana mini card ─────────────────────────────────────────────────
 
 interface DiasSemanaMiniProps {
@@ -762,8 +750,9 @@ export default function Reportes(): React.ReactElement {
   const hasError  = kpisQ.isError  || entidadesQ.isError;
 
   const isRangoMode = filterMode === 'rango';
+  // Los días hábiles (sin festivos de Colombia) los cuenta el servidor: aquí no se duplica el calendario.
   const workingDays = isRangoMode && periodStart && periodEnd
-    ? countWorkingDaysInRange(periodStart, periodEnd) : 0;
+    ? (kpisQ.data?.dias_habiles ?? 0) : 0;
   const dailyTarget = workingDays > 0 ? (kpisQ.data?.presupuesto ?? 0) / workingDays : 0;
   const diasEnMeta = (diasQ.data ?? []).filter((d) => dailyTarget > 0 && d.total >= dailyTarget).length;
 

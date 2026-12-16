@@ -136,6 +136,8 @@ export interface EstadoTv {
             fecha: string;
             facturado: number;
         }>;
+        /** Festivos del mes (`YYYY-MM-DD`): no son días hábiles y las velas no los juzgan contra la meta. */
+        festivos: string[];
     };
     actualizado: {
         consumos: string | null;

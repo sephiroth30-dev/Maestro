@@ -13,6 +13,8 @@ export interface KpisResult {
   proyeccion_cumplimiento_pct: number;
   dias_transcurridos: number;
   dias_restantes: number;
+  /** Días hábiles (lunes a viernes sin festivos) del periodo pedido: el rango o el mes completo. */
+  dias_habiles: number;
   facturacion_hoy: number;
   promedio_diario: number;
   semanas_en_meta: number;

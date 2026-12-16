@@ -54,7 +54,7 @@ describe('ritmo del día', () => {
 
 const kpis = (over: Partial<KpisResult> = {}): KpisResult => ({
   facturacion_bruta: 100, presupuesto: 400, cumplimiento_pct: 25, atenciones: 50, ticket_promedio: 2,
-  proyeccion_cierre: 300, proyeccion_cumplimiento_pct: 75, dias_transcurridos: 8, dias_restantes: 14,
+  proyeccion_cierre: 300, proyeccion_cumplimiento_pct: 75, dias_transcurridos: 8, dias_restantes: 14, dias_habiles: 19,
   facturacion_hoy: 20, promedio_diario: 12, semanas_en_meta: 0, semanas_total: 5, ...over,
 });
 

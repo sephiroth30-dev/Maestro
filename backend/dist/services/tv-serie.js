@@ -13,6 +13,7 @@ exports.puntoEnMomento = puntoEnMomento;
 exports.compararConPrevia = compararConPrevia;
 exports.diasHabilesDelMes = diasHabilesDelMes;
 exports.variacionPct = variacionPct;
+const dias_habiles_js_1 = require("./dias-habiles.js");
 const OFFSET_BOGOTA_MS = -5 * 3_600_000;
 /** Minuto del día (0–1439) en hora de Colombia. */
 function minutoDelDiaBogota(ms) {
@@ -52,13 +53,15 @@ function compararConPrevia(hoy, previa, ahoraMs) {
         atendidas: p ? hoy.atendidas - p.atendidas : null,
     };
 }
-/** Días hábiles (lunes a viernes) de un mes: con ellos se reparte la meta mensual en meta diaria. */
+/**
+ * Días hábiles (lunes a viernes, sin festivos de Colombia) de un mes: con ellos se reparte la meta
+ * mensual en meta diaria.
+ */
 function diasHabilesDelMes(anio, mesIdx) {
     const ultimo = new Date(Date.UTC(anio, mesIdx, 0)).getUTCDate();
     let n = 0;
     for (let d = 1; d <= ultimo; d++) {
-        const dow = new Date(Date.UTC(anio, mesIdx - 1, d)).getUTCDay();
-        if (dow >= 1 && dow <= 5)
+        if ((0, dias_habiles_js_1.esDiaHabil)(anio, mesIdx, d))
             n++;
     }
     return n;

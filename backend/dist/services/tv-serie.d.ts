@@ -39,7 +39,10 @@ export declare function compararConPrevia(hoy: {
     fecha: string;
     puntos: PuntoSerie[];
 } | null, ahoraMs: number): VsPrevia | null;
-/** Días hábiles (lunes a viernes) de un mes: con ellos se reparte la meta mensual en meta diaria. */
+/**
+ * Días hábiles (lunes a viernes, sin festivos de Colombia) de un mes: con ellos se reparte la meta
+ * mensual en meta diaria.
+ */
 export declare function diasHabilesDelMes(anio: number, mesIdx: number): number;
 /** Variación porcentual contra una referencia; `null` si no hay referencia válida (no se inventa). */
 export declare function variacionPct(valor: number, referencia: number | null | undefined): number | null;

@@ -68,9 +68,9 @@ describe('comparación con el día anterior a la misma hora', () => {
 });
 
 describe('días hábiles y variación', () => {
-  it('lunes a viernes: noviembre de 2026 tiene 21', () => {
-    expect(diasHabilesDelMes(2026, 11)).toBe(21);
-    expect(diasHabilesDelMes(2028, 2)).toBe(21);   // febrero bisiesto
+  it('lunes a viernes sin festivos: noviembre de 2026 tiene 19 (21 − los lunes festivos 2 y 16)', () => {
+    expect(diasHabilesDelMes(2026, 11)).toBe(19);
+    expect(diasHabilesDelMes(2028, 2)).toBe(21);   // febrero bisiesto, sin festivos
   });
 
   it('variación contra el promedio; sin promedio válido, null (no se inventa)', () => {
@@ -127,7 +127,7 @@ describe('EPS como símbolos de la pantalla', () => {
 
 const kpis = (over: Partial<KpisResult> = {}): KpisResult => ({
   facturacion_bruta: 100, presupuesto: 2100, cumplimiento_pct: 5, atenciones: 50, ticket_promedio: 2,
-  proyeccion_cierre: 300, proyeccion_cumplimiento_pct: 75, dias_transcurridos: 8, dias_restantes: 14,
+  proyeccion_cierre: 300, proyeccion_cumplimiento_pct: 75, dias_transcurridos: 8, dias_restantes: 14, dias_habiles: 19,
   facturacion_hoy: 20, promedio_diario: 12, semanas_en_meta: 0, semanas_total: 5, ...over,
 });
 const base = (over: Partial<EntradaEstadoTv> = {}): EntradaEstadoTv => ({
@@ -141,8 +141,13 @@ const base = (over: Partial<EntradaEstadoTv> = {}): EntradaEstadoTv => ({
 });
 
 describe('estado de la TV: serie, EPS y velas', () => {
-  it('la meta diaria es el presupuesto ÷ días hábiles del mes', () => {
-    expect(armarEstadoTv(base()).dias_mes.meta_dia).toBe(100);   // 2100 ÷ 21
+  it('la meta diaria es el presupuesto ÷ días hábiles del mes (sin festivos)', () => {
+    expect(armarEstadoTv(base()).dias_mes.meta_dia).toBe(111);   // 2100 ÷ 19 (nov-2026: festivos 2 y 16) = 110,5 → 111
+  });
+
+  it('las velas reciben los festivos del mes para no juzgarlos', () => {
+    expect(armarEstadoTv(base()).dias_mes.festivos).toEqual(['2026-11-02', '2026-11-16']);
+    expect(armarEstadoTv(base({ mesIdx: 12, hoy: '2026-12-10' })).dias_mes.festivos).toEqual(['2026-12-08', '2026-12-25']);
   });
 
   it('las velas llevan lo facturado por día, redondeado', () => {

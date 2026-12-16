@@ -14,11 +14,14 @@ function claseBarra(x: Vela): string {
 
 /**
  * Velas diarias del mes: una barra por día, verde si alcanzó la meta diaria (presupuesto ÷ días hábiles)
- * y roja si no. El sábado va neutro (la meta es de lunes a viernes), hoy está en curso, los días que
- * faltan —y los pasados sin ningún dato— quedan vacíos. Sin presupuesto cargado no se juzga ningún día.
+ * y roja si no. El sábado y los festivos van neutros (la meta es de días hábiles: lunes a viernes sin
+ * festivos), hoy está en curso, los días que faltan —y los pasados sin ningún dato— quedan vacíos. Sin presupuesto cargado no se juzga ningún día.
  */
 export default function Velas({ d }: { d: EstadoTv }): React.ReactElement {
-  const v = useMemo(() => velasDelMes(d.hoy, d.dias_mes.dias, d.dias_mes.meta_dia), [d.hoy, d.dias_mes]);
+  const v = useMemo(
+    () => velasDelMes(d.hoy, d.dias_mes.dias, d.dias_mes.meta_dia, d.dias_mes.festivos),
+    [d.hoy, d.dias_mes],
+  );
   const meta = d.dias_mes.meta_dia;
   const hayMeta = meta > 0;
   const tope = Math.max(hayMeta ? meta * 1.3 : 0, ...v.map((x) => x.facturado), 1);

@@ -54,10 +54,10 @@ Para salir, mueve el ratón y pulsa la **✕**.
 <summary>Cómo leer la proyección sin engañarse</summary>
 
 La proyección es una regla de tres sobre el ritmo actual: toma lo facturado hasta hoy y lo
-extrapola a los días hábiles que quedan. Es útil a mitad de mes y poco fiable en los
+extrapola a los días hábiles que quedan (lunes a viernes, **sin festivos de Colombia**: la clínica no atiende en festivos). Es útil a mitad de mes y poco fiable en los
 primeros días, cuando dos o tres jornadas atípicas distorsionan el promedio.
 
-Tampoco sabe de estacionalidad: no descuenta una semana de festivos ni un puente. Úsala
+Tampoco sabe de estacionalidad: no descuenta vacaciones ni un puente que no sea festivo. Úsala
 como señal de alerta temprana, no como cifra de cierre.
 
 </details>
