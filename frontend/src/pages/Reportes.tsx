@@ -9,6 +9,7 @@ import { useKpis, useEntidades, useCumplimientoSemanal, useDiasSemana, useTenden
 import { useQueryClient } from '@tanstack/react-query';
 import type { DiaSemanaRow, EntidadRow, SemanaRow, TendenciaRow, AgendaEntidad } from '../api/reportes.js';
 import KpiCard from '../components/widgets/KpiCard.js';
+import SinPresupuesto from '../components/widgets/SinPresupuesto.js';
 import KpiIncumplidas from '../components/widgets/KpiIncumplidas.js';
 import ChartCumplimiento from '../components/widgets/ChartCumplimiento.js';
 import ChartMixPagador from '../components/widgets/ChartMixPagador.js';
@@ -479,12 +480,11 @@ export default function Reportes(): React.ReactElement {
     [mesesConFuturos],
   );
 
-  // El selector principal ofrece el año en curso más todos los meses futuros con
-  // agenda de años posteriores (la agenda se carga a varios meses vista). Si el año
-  // en curso aún no tiene datos (primeros días de enero, por ejemplo), la base pasa
-  // al último año con datos para no quedar solo con meses futuros.
+  // El selector principal ofrece todos los meses futuros con agenda más los 12 meses
+  // reales más recientes (ventana móvil: no depende del año calendario, así el cambio
+  // de año no esconde el histórico reciente).
   const meses: MesAnio[] = useMemo(
-    () => mesesParaSelector(mesesConFuturos, mesesTodos, new Date().getFullYear()),
+    () => mesesParaSelector(mesesConFuturos, mesesTodos),
     [mesesConFuturos, mesesTodos],
   );
 
@@ -1395,6 +1395,7 @@ export default function Reportes(): React.ReactElement {
                   } : undefined} />
                 <KpiCard titulo="Cumplimiento" valor={kpisQ.data.cumplimiento_pct} formato="percent"
                   meta={100} metaLabel="Objetivo" icon={<Target size={16} />}
+                  sinMeta={kpisQ.data.presupuesto > 0 ? undefined : <SinPresupuesto esAdmin={user?.rol === 'ADMIN'} periodo={filterMode === 'mes' ? 'mes' : 'periodo'} />}
                   proyeccionPct={agendaDatos && agendaDatos.total.citas > 0 && kpisQ.data.presupuesto > 0
                     ? ((kpisQ.data.facturacion_bruta + agendaDatos.total.valor) / kpisQ.data.presupuesto) * 100
                     : undefined}

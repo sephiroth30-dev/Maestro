@@ -154,7 +154,9 @@ function Agenda({ d, giro }: { d: EstadoTv; giro: number }): React.ReactElement 
 /** Fuera de horario: cierre del día, tranquilo y atenuado. */
 function Resumen({ d, ahora }: { d: EstadoTv; ahora: number }): React.ReactElement {
   const m = d.meta;
-  const pct = m.presupuesto > 0 ? (m.facturado_mes / m.presupuesto) * 100 : 0;
+  // Sin presupuesto cargado no hay % de meta: se dice «—», no 0 %.
+  const hayMeta = m.presupuesto > 0;
+  const pct = hayMeta ? (m.facturado_mes / m.presupuesto) * 100 : 0;
   const hoy = horaBogota(ahora);
   const cierreDelDia = hoy.diaSemana !== 0 && hoy.hora >= HORA_FIN && d.citas_hoy.es_de_hoy;
   return (
@@ -169,7 +171,11 @@ function Resumen({ d, ahora }: { d: EstadoTv; ahora: number }): React.ReactEleme
           <div><span className="tv-etq">Citas atendidas</span><b>{formatoNum(d.citas_hoy.atendidas)}</b></div>
           <div><span className="tv-etq">Incumplidas</span><b>{formatoNum(d.citas_hoy.incumplidas)}</b></div>
         </>}
-        <div><span className="tv-etq">Meta de {MESES[m.mes_idx]}</span><b>{pct.toFixed(1).replace('.', ',')} %</b></div>
+        <div>
+          <span className="tv-etq">Meta de {MESES[m.mes_idx]}</span>
+          <b>{hayMeta ? `${pct.toFixed(1).replace('.', ',')} %` : '—'}</b>
+          {!hayMeta && <span className="tv-etq">Sin presupuesto cargado para este mes</span>}
+        </div>
         <div><span className="tv-etq">Facturado del mes</span><b>{formatoCorto(m.facturado_mes)}</b></div>
       </div>
     </main>

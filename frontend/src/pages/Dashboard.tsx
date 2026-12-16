@@ -6,6 +6,7 @@ import { useKpis, useEntidades, useTendencia, useAgenda } from '../api/reportes.
 import type { KpisResult, AgendaResult } from '../api/reportes.js';
 import { PROYECCION_AGENDA } from '../config/features.js';
 import { formatNumber } from '../components/widgets/KpiCard.js';
+import SinPresupuesto from '../components/widgets/SinPresupuesto.js';
 import ChartMixPagador from '../components/widgets/ChartMixPagador.js';
 import ChartTendencia from '../components/widgets/ChartTendencia.js';
 import ChartCumplimientoMensual from '../components/widgets/ChartCumplimientoMensual.js';
@@ -92,9 +93,11 @@ function ErrorState({ onRetry }: { onRetry: () => void }): React.ReactElement {
 
 // ─── Hero card ────────────────────────────────────────────────────────────────
 
-function HeroCard({ data, mesIdx, anio, agenda }: { data: KpisResult; mesIdx: number; anio: number; agenda?: AgendaResult }): React.ReactElement {
+function HeroCard({ data, mesIdx, anio, agenda, esAdmin }: { data: KpisResult; mesIdx: number; anio: number; agenda?: AgendaResult; esAdmin: boolean }): React.ReactElement {
+  // Sin presupuesto no hay cumplimiento: ni «0 %» ni «Bajo Meta» ni «de $0 meta».
+  const sinPresupuesto = !(data.presupuesto > 0);
   const pct     = data.cumplimiento_pct;
-  const accent  = accentColor(pct);
+  const accent  = sinPresupuesto ? '#94a3b8' : accentColor(pct);
   const status  = statusInfo(pct);
   const fillPct = Math.min(pct, 100);
 
@@ -129,10 +132,12 @@ function HeroCard({ data, mesIdx, anio, agenda }: { data: KpisResult; mesIdx: nu
         <span className="db-hero-period">
           {MESES_ES[mesIdx]} {anio} · Mes actual
         </span>
-        <span className={`db-hero-status ${status.cls}`}>
-          <span className="db-hero-status-dot" />
-          {status.label}
-        </span>
+        {!sinPresupuesto && (
+          <span className={`db-hero-status ${status.cls}`}>
+            <span className="db-hero-status-dot" />
+            {status.label}
+          </span>
+        )}
       </div>
 
       {/* Main values */}
@@ -142,8 +147,16 @@ function HeroCard({ data, mesIdx, anio, agenda }: { data: KpisResult; mesIdx: nu
           <div className="db-hero-billing-label">Facturación del mes</div>
         </div>
         <div className="db-hero-right">
-          <div className="db-hero-pct" style={{ color: accent }}>{pct.toFixed(1)}%</div>
-          <div className="db-hero-pct-label">Cumplimiento</div>
+          {sinPresupuesto ? (
+            <div className="db-hero-pct-label" style={{ maxWidth: 240 }}>
+              <SinPresupuesto esAdmin={esAdmin} />
+            </div>
+          ) : (
+            <>
+              <div className="db-hero-pct" style={{ color: accent }}>{pct.toFixed(1)}%</div>
+              <div className="db-hero-pct-label">Cumplimiento</div>
+            </>
+          )}
         </div>
       </div>
 
@@ -163,7 +176,7 @@ function HeroCard({ data, mesIdx, anio, agenda }: { data: KpisResult; mesIdx: nu
           )}
         </div>
         <div className="db-hero-progress-meta">
-          <span>de {fmtShort(data.presupuesto)} meta</span>
+          <span>{sinPresupuesto ? 'Sin meta este mes' : `de ${fmtShort(data.presupuesto)} meta`}</span>
           {hayAgenda ? (
             // Con agenda. La línea de la agenda va SIEMPRE (también el último día
             // hábil, cuando ya no quedan «días restantes» pero sí citas de hoy).
@@ -180,7 +193,7 @@ function HeroCard({ data, mesIdx, anio, agenda }: { data: KpisResult; mesIdx: nu
               )}
               {data.dias_restantes > 0 && (
                 <span style={{ opacity: 0.75 }} title="Supone que los días que faltan se parecerán a los ya transcurridos">
-                  Por ritmo: {fmtShort(data.proyeccion_cierre)} ({data.proyeccion_cumplimiento_pct.toFixed(1)}%)
+                  Por ritmo: {fmtShort(data.proyeccion_cierre)}{!sinPresupuesto && ` (${data.proyeccion_cumplimiento_pct.toFixed(1)}%)`}
                 </span>
               )}
             </span>
@@ -189,7 +202,7 @@ function HeroCard({ data, mesIdx, anio, agenda }: { data: KpisResult; mesIdx: nu
             data.dias_restantes > 0 && (
               <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                 <TrendingUp size={12} style={{ color: projPct >= 100 ? '#22c55e' : '#94a3b8' }} />
-                Proyección cierre: {fmtShort(data.proyeccion_cierre)} ({projPct.toFixed(1)}%)
+                Proyección cierre: {fmtShort(data.proyeccion_cierre)}{!sinPresupuesto && ` (${projPct.toFixed(1)}%)`}
               </span>
             )
           )}
@@ -315,7 +328,7 @@ export default function Dashboard(): React.ReactElement {
               <ErrorState onRetry={() => void kpisQ.refetch()} />
             </div>
           ) : kpisQ.data ? (
-            <HeroCard data={kpisQ.data} mesIdx={mesActual} anio={anioActual} agenda={agendaQ.data} />
+            <HeroCard data={kpisQ.data} mesIdx={mesActual} anio={anioActual} agenda={agendaQ.data} esAdmin={user.rol === 'ADMIN'} />
           ) : null}
 
           {/* ── Charts row 1: Tendencia + Mix Pagador ── */}

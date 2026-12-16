@@ -55,6 +55,12 @@ export interface KpiCardProps {
    */
   proyeccionPct?: number;
   /**
+   * Cuando se define, la ficha NO muestra la cifra, la barra ni las variaciones y
+   * enseña este contenido en su lugar. Es para «Sin presupuesto cargado»: un 0 %
+   * de cumplimiento contra una meta que no existe se leería como un mes malo.
+   */
+  sinMeta?: React.ReactNode;
+  /**
    * Aviso cuando la agenda no está disponible (falló, no se ha sincronizado o
    * está vieja). Se pinta AUNQUE no haya bloque de agenda: «sin agenda» no
    * puede verse igual que «no hay citas», porque el proyectado saldría bajo y
@@ -99,6 +105,7 @@ export default function KpiCard({
   color = 'blue',
   showShortfall = false,
   proyeccionPct,
+  sinMeta,
   avisoAgenda,
   agenda,
   comparacion,
@@ -139,6 +146,20 @@ export default function KpiCard({
     amber:  'kpi-card--amber',
     rose:   'kpi-card--rose',
   };
+
+  if (sinMeta !== undefined) {
+    return (
+      <div className="kpi-card kpi-card--blue" data-testid="kpi-sin-meta">
+        <div className="kpi-card-header">
+          {icon && <div className="kpi-card-icon">{icon}</div>}
+          <span className="kpi-card-title">{titulo}</span>
+        </div>
+        <div className="kpi-card-sin-meta" style={{ fontSize: '0.85rem', color: '#64748b', lineHeight: 1.4 }}>
+          {sinMeta}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`kpi-card ${colorMap[color] ?? 'kpi-card--blue'}`}>

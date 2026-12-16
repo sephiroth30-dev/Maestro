@@ -42,24 +42,24 @@ export function periodoConAgenda(
 /**
  * Meses que ofrece el selector principal de Reportes, de más reciente a más antiguo.
  *
- * Son los del año «base» más TODOS los meses futuros (con agenda, sin atenciones) de
- * años posteriores: con la agenda cargada a varios meses, enero–junio del año que
- * viene deben poder elegirse. El año base es el año en curso si ya tiene algún mes con
- * datos; si no (primeros días de enero), el último año con datos, para que el selector
- * no se quede solo con meses futuros y todavía se pueda ver el último mes real.
+ * Ventana móvil, sin depender del año calendario: TODOS los meses futuros (con agenda,
+ * sin atenciones) más los `MESES_REALES_EN_SELECTOR` meses reales (con datos) más
+ * recientes. Así, al cambiar de año (1 de enero) el selector sigue ofreciendo diciembre
+ * y los meses anteriores: el cambio de año es «otro mes más».
  *
- * `todos` son los meses con datos (sin futuros) ya ordenados de más reciente a más antiguo.
+ * `conFuturos` trae los meses con datos y los futuros marcados con `futuro: true`;
+ * `todos` son solo los meses con datos (sin futuros). Se ordena de más reciente a más antiguo.
  */
+export const MESES_REALES_EN_SELECTOR = 12;
+
 export function mesesParaSelector<T extends { mes: number; anio: number; futuro?: boolean }>(
   conFuturos: T[],
   todos: T[],
-  anioActual: number,
 ): T[] {
-  const hayDatosEsteAnio = todos.some((m) => m.anio === anioActual);
-  const base = hayDatosEsteAnio ? anioActual : (todos[0]?.anio ?? anioActual);
-  return conFuturos
-    .filter((m) => m.anio === base || (m.futuro === true && m.anio > base))
-    .sort((a, b) => b.anio - a.anio || b.mes - a.mes);
+  const reciente = (a: T, b: T): number => b.anio - a.anio || b.mes - a.mes;
+  const futuros = conFuturos.filter((m) => m.futuro === true);
+  const reales = [...todos].sort(reciente).slice(0, MESES_REALES_EN_SELECTOR);
+  return [...futuros, ...reales].sort(reciente);
 }
 
 /** «2027-01-05» → «05/01/2027». */

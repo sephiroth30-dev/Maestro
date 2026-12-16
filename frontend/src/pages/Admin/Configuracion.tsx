@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Loader2, CheckCircle, AlertCircle, Settings, Database, Building2, BarChart3, ShieldCheck, Stethoscope, UserCog, Users, Settings2, Sliders } from 'lucide-react';
 import { usePresupuestos, useUpsertPresupuesto, useSinEntidadDiagnostico } from '../../api/reportes.js';
 import type { Presupuesto } from '../../api/reportes.js';
@@ -63,9 +64,15 @@ interface MonthCardProps {
   mes: number;
   anio: number;
   current: Presupuesto | undefined;
+  /**
+   * Monto copiado del año anterior, aún SIN guardar. Mientras exista, la fila no se
+   * autoguarda al salir del campo: solo se guarda con el botón «Guardar» del aviso.
+   */
+  borrador?: string;
+  onBorrador?: (valor: string) => void;
 }
 
-function MonthRow({ mes, anio, current }: MonthCardProps): React.ReactElement {
+function MonthRow({ mes, anio, current, borrador, onBorrador }: MonthCardProps): React.ReactElement {
   const upsert = useUpsertPresupuesto();
   const [monto, setMonto] = useState(current ? String(current.monto) : '');
   const [notas, setNotas] = useState(current?.notas ?? '');
@@ -77,7 +84,10 @@ function MonthRow({ mes, anio, current }: MonthCardProps): React.ReactElement {
     setNotas(current?.notas ?? '');
   }, [current?.monto, current?.notas]);
 
+  const enBorrador = borrador !== undefined;
+
   async function save(): Promise<void> {
+    if (enBorrador) return;
     const montoNum = parseInt(monto.replace(/\D/g, ''), 10) || 0;
     const notasTrimmed = notas.trim();
     if (montoNum === (current?.monto ?? 0) && notasTrimmed === (current?.notas ?? '')) return;
@@ -92,8 +102,10 @@ function MonthRow({ mes, anio, current }: MonthCardProps): React.ReactElement {
     }
   }
 
-  const montoNum = parseInt(monto.replace(/\D/g, ''), 10) || 0;
+  const montoMostrado = enBorrador ? borrador : monto;
+  const montoNum = parseInt(montoMostrado.replace(/\D/g, ''), 10) || 0;
   const isSet = montoNum > 0 || (current?.monto ?? 0) > 0;
+  const cambiado = enBorrador && montoNum !== (current?.monto ?? 0);
 
   return (
     <tr className="presup-row">
@@ -102,11 +114,15 @@ function MonthRow({ mes, anio, current }: MonthCardProps): React.ReactElement {
         <input
           type="number"
           className="presup-input"
-          value={monto}
+          value={montoMostrado}
           min={0}
           step={100000}
           placeholder="0"
-          onChange={(e) => { setStatus('idle'); setMonto(e.target.value); }}
+          style={cambiado ? { background: '#fef9c3' } : undefined}
+          onChange={(e) => {
+            setStatus('idle');
+            if (enBorrador) onBorrador?.(e.target.value); else setMonto(e.target.value);
+          }}
           onBlur={() => void save()}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
         />
@@ -117,6 +133,7 @@ function MonthRow({ mes, anio, current }: MonthCardProps): React.ReactElement {
           className="presup-input presup-input--notas"
           value={notas}
           maxLength={100}
+          readOnly={enBorrador}
           placeholder="Notas opcionales…"
           onChange={(e) => { setStatus('idle'); setNotas(e.target.value); }}
           onBlur={() => void save()}
@@ -127,7 +144,8 @@ function MonthRow({ mes, anio, current }: MonthCardProps): React.ReactElement {
         {status === 'saving' && <Loader2 size={13} className="spin" style={{ color: '#3b82f6' }} />}
         {status === 'saved'  && <CheckCircle size={13} style={{ color: '#10b981' }} />}
         {status === 'error'  && <AlertCircle size={13} style={{ color: '#ef4444' }} />}
-        {status === 'idle' && isSet && <CheckCircle size={13} style={{ color: '#10b981', opacity: 0.4 }} />}
+        {cambiado && <span title="Copiado, sin guardar" style={{ color: '#a16207', fontSize: 11, whiteSpace: 'nowrap' }}>sin guardar</span>}
+        {status === 'idle' && isSet && !cambiado && <CheckCircle size={13} style={{ color: '#10b981', opacity: 0.4 }} />}
       </td>
     </tr>
   );
@@ -140,6 +158,12 @@ function TabPresupuestos(): React.ReactElement {
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
   const yearOptions = getYearOptions();
   const { data: presupuestos, isLoading, isError } = usePresupuestos();
+  const upsert = useUpsertPresupuesto();
+
+  // Montos copiados del año anterior, SIN guardar: se revisan y se guardan con el botón del aviso.
+  const [copia, setCopia] = useState<{ origen: number; destino: number; montos: Record<number, string> } | null>(null);
+  const [estadoCopia, setEstadoCopia] = useState<'idle' | 'saving' | 'error'>('idle');
+  const borradorActivo = copia !== null && copia.destino === selectedYear ? copia : null;
 
   const byMonthKey = React.useMemo(() => {
     const map = new Map<string, Presupuesto>();
@@ -151,6 +175,39 @@ function TabPresupuestos(): React.ReactElement {
 
   const totalPresupuestado = Array.from({ length: 12 }, (_, i) => i + 1)
     .reduce((sum, mes) => sum + (byMonthKey.get(`${selectedYear}-${mes}`)?.monto ?? 0), 0);
+
+  const totalAnioAnterior = Array.from({ length: 12 }, (_, i) => i + 1)
+    .reduce((sum, mes) => sum + (byMonthKey.get(`${selectedYear - 1}-${mes}`)?.monto ?? 0), 0);
+
+  // Rellena los 12 campos con lo del año anterior. NO guarda: el usuario revisa y guarda.
+  // Un mes sin presupuesto el año anterior conserva lo que ya tenía, no se pisa con 0.
+  function copiarAnioAnterior(): void {
+    const montos: Record<number, string> = {};
+    for (let mes = 1; mes <= 12; mes++) {
+      const previo = byMonthKey.get(`${selectedYear - 1}-${mes}`)?.monto ?? 0;
+      const actual = byMonthKey.get(`${selectedYear}-${mes}`)?.monto ?? 0;
+      montos[mes] = String(previo > 0 ? previo : actual);
+    }
+    setEstadoCopia('idle');
+    setCopia({ origen: selectedYear - 1, destino: selectedYear, montos });
+  }
+
+  async function guardarCopia(): Promise<void> {
+    if (!borradorActivo) return;
+    setEstadoCopia('saving');
+    try {
+      for (let mes = 1; mes <= 12; mes++) {
+        const actual = byMonthKey.get(`${selectedYear}-${mes}`);
+        const monto = parseInt((borradorActivo.montos[mes] ?? '').replace(/\D/g, ''), 10) || 0;
+        if (monto === (actual?.monto ?? 0)) continue;
+        await upsert.mutateAsync({ anio: selectedYear, mes, monto, notas: actual?.notas || undefined });
+      }
+      setCopia(null);
+      setEstadoCopia('idle');
+    } catch {
+      setEstadoCopia('error');
+    }
+  }
 
   if (isError) {
     return (
@@ -179,17 +236,59 @@ function TabPresupuestos(): React.ReactElement {
             id="year-select"
             className="form-input form-select config-year-select"
             value={selectedYear}
-            onChange={(e) => setSelectedYear(Number(e.target.value))}
+            onChange={(e) => { setSelectedYear(Number(e.target.value)); setCopia(null); setEstadoCopia('idle'); }}
           >
             {yearOptions.map((y) => <option key={y} value={y}>{y}</option>)}
           </select>
         </div>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          data-testid="presup-copiar"
+          disabled={totalAnioAnterior <= 0 || estadoCopia === 'saving'}
+          onClick={copiarAnioAnterior}
+          title={totalAnioAnterior <= 0 ? `No hay presupuesto cargado en ${selectedYear - 1}` : undefined}
+        >
+          Copiar del año anterior
+        </button>
+        {totalAnioAnterior <= 0 && (
+          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+            No hay presupuesto cargado en {selectedYear - 1}: no hay qué copiar.
+          </span>
+        )}
         {totalPresupuestado > 0 && (
           <span className="presup-total-badge">
             Total {selectedYear}: <strong>{fmtCOP(totalPresupuestado)}</strong>
           </span>
         )}
       </div>
+
+      {borradorActivo && (
+        <div
+          data-testid="presup-copia-aviso"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px',
+            margin: '12px 0', padding: '10px 14px', background: '#fef9c3', border: '1px solid #fde047',
+            borderRadius: '8px', fontSize: '13px', color: '#713f12',
+          }}
+        >
+          <span>
+            <strong>Copiados de {borradorActivo.origen}: revisa los montos y guarda.</strong>{' '}
+            Todavía no se ha guardado nada.
+            {estadoCopia === 'error' && <span style={{ color: '#b91c1c' }}> Error al guardar: intenta de nuevo.</span>}
+          </span>
+          <span style={{ display: 'flex', gap: '6px' }}>
+            <button type="button" className="btn btn--primary" data-testid="presup-copia-guardar"
+              disabled={estadoCopia === 'saving'} onClick={() => void guardarCopia()}>
+              {estadoCopia === 'saving' ? 'Guardando…' : `Guardar presupuesto ${borradorActivo.destino}`}
+            </button>
+            <button type="button" className="btn btn--ghost" disabled={estadoCopia === 'saving'}
+              onClick={() => { setCopia(null); setEstadoCopia('idle'); }}>
+              Descartar
+            </button>
+          </span>
+        </div>
+      )}
 
       <table className="presup-table">
         <thead>
@@ -207,6 +306,8 @@ function TabPresupuestos(): React.ReactElement {
               mes={mes}
               anio={selectedYear}
               current={byMonthKey.get(`${selectedYear}-${mes}`)}
+              borrador={borradorActivo?.montos[mes]}
+              onBorrador={(v) => setCopia((c) => (c ? { ...c, montos: { ...c.montos, [mes]: v } } : c))}
             />
           ))}
         </tbody>
@@ -246,7 +347,12 @@ interface NavSection {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function Configuracion(): React.ReactElement {
-  const [activeTab, setActiveTab] = useState<ConfigTab>('entidades');
+  // `?tab=presupuestos` abre esa pestaña (enlace desde «Sin presupuesto cargado»).
+  const [searchParams] = useSearchParams();
+  const tabInicial = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState<ConfigTab>(
+    tabInicial !== null && tabInicial in AYUDA_POR_TAB ? (tabInicial as ConfigTab) : 'entidades',
+  );
 
   // La ayuda de esta pantalla depende de la pestaña: no es lo mismo estar en
   // Usuarios que en Fuentes de datos.

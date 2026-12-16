@@ -39,6 +39,9 @@ export default function CapacidadConfig(): React.ReactElement {
   const [anio, setAnio] = useState(now.getFullYear());
 
   const { data: configs = [], isLoading, isError } = useCapacidadConfig(anio);
+  // Año anterior: solo para «Copiar de <año anterior>», que prellena el formulario sin guardar.
+  const { data: configsPrev = [] } = useCapacidadConfig(anio - 1);
+  const [copiadoDe, setCopiadoDe] = useState<number | null>(null);
   const { data: grupos = [], isLoading: cargandoGrupos } = useGruposCapacidad();
   const bulkUpsert = useUpsertCapacidadBulk();
   const deleteOne = useDeleteCapacidad();
@@ -59,8 +62,31 @@ export default function CapacidadConfig(): React.ReactElement {
     return map;
   }, [configs]);
 
+  const prevByGrupo = useMemo(() => {
+    const map = new Map<string, CapacidadConfig>();
+    for (const c of configsPrev) {
+      const existing = map.get(c.grupo);
+      if (!existing || c.mesIdx === 1) map.set(c.grupo, c);
+    }
+    return map;
+  }, [configsPrev]);
+
+  // Prellena el formulario con lo del año anterior. NO guarda: se revisa y se pulsa
+  // «Guardar configuración completa» (o «Guardar» de la fila) como siempre.
+  const handleCopiarAnterior = () => {
+    setRows((prev) =>
+      prev.map((r) => {
+        const p = prevByGrupo.get(r.grupo);
+        if (!p) return r;
+        return { ...r, capacidad: String(p.capacidad), recursos: p.recursos ?? '', baseConteo: p.baseConteo ?? '', editing: true };
+      })
+    );
+    setCopiadoDe(anio - 1);
+  };
+
   // Re-init rows when configs, grupos or anio changes
   useEffect(() => {
+    setCopiadoDe(null);
     setRows(
       grupos.map((g) => {
         const saved = savedByGrupo.get(g.grupo) ?? null;
@@ -160,7 +186,35 @@ export default function CapacidadConfig(): React.ReactElement {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          data-testid="capacidad-copiar"
+          disabled={prevByGrupo.size === 0 || rows.length === 0}
+          title={prevByGrupo.size === 0 ? `No hay capacidad configurada en ${anio - 1}` : undefined}
+          onClick={handleCopiarAnterior}
+        >
+          Copiar de {anio - 1}
+        </button>
+        {prevByGrupo.size === 0 && (
+          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+            No hay capacidad configurada en {anio - 1}: no hay qué copiar.
+          </span>
+        )}
       </div>
+
+      {copiadoDe !== null && (
+        <div
+          data-testid="capacidad-copia-aviso"
+          style={{
+            marginBottom: '16px', padding: '10px 14px', background: '#fef9c3', border: '1px solid #fde047',
+            borderRadius: '8px', fontSize: '13px', color: '#713f12',
+          }}
+        >
+          <strong>Copiados de {copiadoDe}: revisa los valores y guarda.</strong> Todavía no se ha guardado nada:
+          pulsa «Guardar configuración completa» cuando estén bien.
+        </div>
+      )}
 
       {/* ── States ──────────────────────────────────────────────────────────── */}
       {(isLoading || cargandoGrupos) && (
