@@ -32,6 +32,7 @@ de cada pantalla; los PDF se generan a partir de esos mismos artículos.
 | [CITAS-INCUMPLIDAS.md](CITAS-INCUMPLIDAS.md) | Citas incumplidas por EPS en Reportes: qué cuenta, cómo se carga, cobertura y límites. |
 | [AGENTES.md](AGENTES.md) | Agentes de Claude Code del proyecto (`explore`, `coder`) y el reparto de modelos para desarrollar. |
 | [CAMBIO-DE-ANIO.md](CAMBIO-DE-ANIO.md) | Qué funciona solo el 1 de enero y qué hay que cargar a mano cada año (presupuestos, capacidad); festivos pendientes. |
+| [RESPONSIVE.md](RESPONSIVE.md) | Diseño adaptable: puntos de quiebre, `responsive.css`, utilidades (`.table-scroll`, `.tabla-tarjetas`) y cómo auditar anchos. |
 | [MODO-TV.md](MODO-TV.md) | Pantalla de monitoreo para el televisor de la oficina: qué muestra, cómo dejarla 24/7, cómo se mueve sin mentir, límites. |
 | [PROYECCION-AGENDA.md](PROYECCION-AGENDA.md) | Proyección de facturación: lo atendido + lo agendado. Cómo se valora, cómo se pone en marcha, resultados reales y límites conocidos. |
 | [EXPORTACION.md](EXPORTACION.md) | Sistema de exportación a PDF, Excel y CSV, y cómo añadirlo a una página. |

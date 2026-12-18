@@ -7,8 +7,8 @@ claves: menu, barra lateral, secciones, no veo, falta seccion, navegar
 
 ## La barra lateral
 
-El menú de la izquierda es la navegación principal. En el móvil se abre con el icono de
-menú, arriba a la izquierda.
+El menú de la izquierda es la navegación principal. En el celular y en la tableta (hasta
+unos 1000 px de ancho) se abre con el icono de menú, arriba a la izquierda.
 
 **Solo aparecen las secciones a las que tienes acceso.** Si un compañero ve una opción que
 tú no, es porque tiene otros módulos asignados, no porque haya un fallo.
@@ -45,3 +45,15 @@ Las opciones marcadas **«Pronto»** aparecen en gris: están previstas pero tod
 funcionan.
 
 </details>
+
+## En el celular o la tableta
+
+Todas las pantallas se adaptan al ancho del dispositivo, menos la **pantalla de TV**, que
+está pensada para el televisor.
+
+- **Tablas anchas** (Reportes, Honorarios, Capacidad…): se desplazan hacia los lados dentro
+  de su recuadro. Una sombra en el borde indica que hay más columnas por ver.
+- **Auditoría y Usuarios**: en el celular cada registro se muestra como una tarjeta.
+- **Configuración**: el menú de secciones es una barra horizontal que se desliza.
+- Botones y campos tienen un tamaño cómodo para el dedo, y el celular en horizontal también
+  funciona.

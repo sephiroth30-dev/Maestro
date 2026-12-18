@@ -274,8 +274,9 @@ export default function Auditoria(): ReactElement {
 
       {data && (
         <>
-          <div className="chart-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <table className="data-table">
+          <div className="chart-card" style={{ padding: 0 }}>
+            <div className="table-scroll table-scroll--wide">
+            <table className="data-table tabla-tarjetas">
               <thead>
                 <tr>
                   <th style={{ width: 160 }}>Fecha / hora</th>
@@ -296,14 +297,14 @@ export default function Auditoria(): ReactElement {
                 )}
                 {data.data.map((log: AuditLog) => (
                   <tr key={log.id}>
-                    <td style={{ fontSize: '0.75rem', color: '#475569', whiteSpace: 'nowrap' }}>
+                    <td data-label="Fecha" className="tabla-tarjetas__titulo" style={{ fontSize: '0.75rem', color: '#475569', whiteSpace: 'nowrap' }}>
                       {formatDate(log.createdAt)}
                     </td>
 
-                    <td>
+                    <td data-label="Usuario">
                       {log.usuarioNombre ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <div style={{
+                          <div className="tabla-tarjetas__avatar" style={{
                             width: 28, height: 28, borderRadius: '50%',
                             background: '#e0e7ff', color: '#4f46e5',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -315,7 +316,7 @@ export default function Auditoria(): ReactElement {
                             <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#0f172a' }}>
                               {log.usuarioNombre}
                             </div>
-                            <div style={{ fontSize: '0.68rem', color: '#64748b' }}>{log.usuarioEmail}</div>
+                            <div className="tabla-tarjetas__secundario" style={{ fontSize: '0.68rem', color: '#64748b' }}>{log.usuarioEmail}</div>
                           </div>
                         </div>
                       ) : (
@@ -323,13 +324,13 @@ export default function Auditoria(): ReactElement {
                       )}
                     </td>
 
-                    <td>
+                    <td data-label="Acción">
                       <span className={`badge ${ACCION_BADGE[log.accion] ?? 'badge--slate'}`}>
                         {ACCION_LABELS[log.accion] ?? log.accion}
                       </span>
                     </td>
 
-                    <td style={{ fontSize: '0.75rem', color: '#475569' }}>
+                    <td data-label="Entidad" style={{ fontSize: '0.75rem', color: '#475569' }}>
                       {log.entidadTipo ? (
                         <span>
                           <span style={{ fontWeight: 500 }}>{log.entidadTipo}</span>
@@ -344,17 +345,18 @@ export default function Auditoria(): ReactElement {
                       )}
                     </td>
 
-                    <td>
+                    <td data-label="Detalle">
                       <DetalleCell detalle={log.detalle} />
                     </td>
 
-                    <td style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>
+                    <td data-label="IP" style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace' }}>
                       {log.ip ?? '—'}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* ── Pagination ───────────────────────────────────────────── */}

@@ -480,8 +480,8 @@ export default function ReglaHonorarios(): React.ReactElement {
 
       {/* ── Matriz principal ─────────────────────────────────────────────── */}
       <div className="card" style={{ marginBottom: 24 }}>
-        <div className="card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div>
+        <div className="card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ minWidth: 0 }}>
             <h2 className="card-title">Matriz de tarifas</h2>
             <p style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
               Clic en una celda para agregar o editar · <span style={{ color: '#1d4ed8' }}>■</span> Fijo COP · <span style={{ color: '#15803d' }}>■</span> Porcentaje
@@ -506,7 +506,7 @@ export default function ReglaHonorarios(): React.ReactElement {
           </div>
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll">
           <table className="data-table rh-matrix" style={{ minWidth: 900, fontSize: 12 }}>
             <thead>
               <tr>
@@ -603,6 +603,7 @@ export default function ReglaHonorarios(): React.ReactElement {
               Condiciones por entidad o servicio. Clic en el valor para editarlo.
             </p>
           </div>
+          <div className="table-scroll">
           <table className="data-table" style={{ fontSize: 12 }}>
             <thead>
               <tr>
@@ -632,6 +633,7 @@ export default function ReglaHonorarios(): React.ReactElement {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

@@ -174,6 +174,7 @@ export default function Pacientes(): React.ReactElement {
           </p>
           <button
             type="button"
+            className="pac-fuente-toggle"
             onClick={() => setVerFuentes((v) => !v)}
             style={{
               background: 'none', border: 'none', padding: '4px 0 0', cursor: 'pointer',

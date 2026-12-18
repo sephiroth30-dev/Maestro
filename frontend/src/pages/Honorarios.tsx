@@ -504,13 +504,15 @@ function FilaLiquidacion({
     <>
       <tr className={`liq-tr ${checked ? 'liq-tr--checked' : ''}`}>
         <td className="liq-td liq-td--check">
-          <input
-            type="checkbox"
-            className="liq-checkbox"
-            checked={checked}
-            disabled={liq.estado === 'PAGADO' || liq.es_simulado}
-            onChange={() => onCheck(liq.id)}
-          />
+          <label className="liq-check-hit">
+            <input
+              type="checkbox"
+              className="liq-checkbox"
+              checked={checked}
+              disabled={liq.estado === 'PAGADO' || liq.es_simulado}
+              onChange={() => onCheck(liq.id)}
+            />
+          </label>
         </td>
         <td className="liq-td liq-td--nombre">
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -680,6 +682,7 @@ function ContribucionSection({
     <div style={{ marginTop: '24px' }}>
       <button
         type="button"
+        className="liq-contrib-toggle"
         style={{
           display: 'flex', alignItems: 'center', gap: '8px',
           background: 'none', border: 'none', cursor: 'pointer',
@@ -929,7 +932,7 @@ export default function Honorarios(): React.ReactElement {
           <p className="page-subtitle">Liquidación por período — aprueba y registra el pago por profesional</p>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+        <div className="hon-header-controls">
           {/* Selector mes */}
           {!modoRango && (
             <div className="hon-period-picker">
@@ -1089,12 +1092,14 @@ export default function Honorarios(): React.ReactElement {
               <thead>
                 <tr>
                   <th className="liq-th liq-th--check">
-                    <input
-                      type="checkbox"
-                      className="liq-checkbox"
-                      checked={selected.size === selectableIds.length && selectableIds.length > 0}
-                      onChange={toggleAll}
-                    />
+                    <label className="liq-check-hit">
+                      <input
+                        type="checkbox"
+                        className="liq-checkbox"
+                        checked={selected.size === selectableIds.length && selectableIds.length > 0}
+                        onChange={toggleAll}
+                      />
+                    </label>
                   </th>
                   <SortableHeader field="nombre" label="Profesional" sortField={sortField} sortDir={sortDir} onSort={toggleSort} />
                   <th className="liq-th" style={{ width: 128 }}>Período</th>

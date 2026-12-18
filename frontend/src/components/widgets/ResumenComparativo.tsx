@@ -109,6 +109,7 @@ export default function ResumenComparativo({ actual, comparado }: Props): React.
             </BarChart>
           </ResponsiveContainer>
 
+          <div className="table-scroll">
           <table className="resumen-comp-tabla">
             <thead>
               <tr>
@@ -129,6 +130,7 @@ export default function ResumenComparativo({ actual, comparado }: Props): React.
               ))}
             </tbody>
           </table>
+          </div>
         </>
       )}
     </div>

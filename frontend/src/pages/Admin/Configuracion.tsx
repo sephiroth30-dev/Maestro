@@ -290,6 +290,7 @@ function TabPresupuestos(): React.ReactElement {
         </div>
       )}
 
+      <div className="table-scroll">
       <table className="presup-table">
         <thead>
           <tr>
@@ -323,6 +324,7 @@ function TabPresupuestos(): React.ReactElement {
           </tfoot>
         )}
       </table>
+      </div>
 
       <p style={{ fontSize: '11px', color: '#94a3b8', marginTop: '8px' }}>
         Tab o Enter para pasar al siguiente campo · Los cambios se guardan automáticamente al salir del campo
@@ -357,6 +359,15 @@ export default function Configuracion(): React.ReactElement {
   // La ayuda de esta pantalla depende de la pestaña: no es lo mismo estar en
   // Usuarios que en Fuentes de datos.
   const articuloAyuda = AYUDA_POR_TAB[activeTab] ?? 'config-catalogos';
+
+  // En móvil el menú es una barra horizontal desplazable: la pestaña activa se centra para que siempre quede visible.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    const activo = nav?.querySelector<HTMLElement>('.config-nav-item--active');
+    if (!nav || !activo || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: activo.offsetLeft - (nav.clientWidth - activo.offsetWidth) / 2 });
+  }, [activeTab]);
 
   const now = new Date();
   // Ventana de 2 meses (actual + anterior), no solo hoy: un cargue mal clasificado del mes
@@ -426,7 +437,7 @@ export default function Configuracion(): React.ReactElement {
 
       <div className="config-layout">
         {/* ── Left navigation ─────────────────────────────────────────────── */}
-        <nav className="config-nav">
+        <nav className="config-nav" ref={navRef} aria-label="Secciones de configuración">
           {NAV_SECTIONS.map((section) => (
             <div key={section.label}>
               <div className="config-nav-section-label">{section.label}</div>
@@ -439,6 +450,7 @@ export default function Configuracion(): React.ReactElement {
                     activeTab === item.id ? 'config-nav-item--active' : '',
                     item.danger ? 'config-nav-item--danger' : '',
                   ].filter(Boolean).join(' ')}
+                  aria-current={activeTab === item.id ? 'page' : undefined}
                   onClick={() => setActiveTab(item.id)}
                 >
                   {item.icon}

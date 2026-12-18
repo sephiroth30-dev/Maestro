@@ -152,7 +152,7 @@ export default function TablaServicios({ result, entidadNombre, comparacion }: P
         </div>
       )}
 
-      <div className="mix-servicios__table-wrap" style={{ overflow: 'visible' }}>
+      <div className="mix-servicios__table-wrap table-scroll">
         <table className="mix-servicios__table">
           <thead>
             <tr>

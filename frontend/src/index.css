@@ -895,7 +895,9 @@ body,
   z-index: 1;
 }
 
-@media (max-width: 768px) {
+/* Responsive: el menú lateral pasa a cajón móvil en ≤1024px (antes 768px: entre 769 y 1000px el menú fijo de 256px
+   dejaba el contenido sin espacio). Un solo umbral; el resto de reglas responsive vive en responsive.css. */
+@media (max-width: 1024px) {
   .sidebar--desktop {
     display: none;
   }
@@ -5503,7 +5505,8 @@ body,
 .liq-bulk-info { font-size: 13px; font-weight: 600; color: #1e40af; margin-right: 4px; }
 
 /* Table */
-.liq-table-wrap { border-radius: 10px; border: 1px solid #e2e8f0; overflow: hidden; }
+/* Responsive: era overflow:hidden (recortaba las columnas Estado/Acciones, inalcanzables en pantallas angostas); ahora la tabla hace scroll horizontal. */
+.liq-table-wrap { border-radius: 10px; border: 1px solid #e2e8f0; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
 .liq-table {
   width: 100%;
   border-collapse: collapse;

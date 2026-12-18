@@ -608,8 +608,9 @@ export default function Usuarios(): React.ReactElement {
       )}
 
       {usuarios && (
-        <div className="chart-card" style={{ padding: 0, overflow: 'hidden' }}>
-          <table className="data-table">
+        <div className="chart-card" style={{ padding: 0 }}>
+          <div className="table-scroll">
+          <table className="data-table tabla-tarjetas">
             <thead>
               <tr>
                 <th className="sort-th" onClick={() => onSort('nombre')}>
@@ -626,7 +627,7 @@ export default function Usuarios(): React.ReactElement {
             <tbody>
               {sortedUsuarios.map((u) => (
                 <tr key={u.id}>
-                  <td>
+                  <td className="tabla-tarjetas__titulo">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                       <div style={{
                         width: 34, height: 34, borderRadius: '50%',
@@ -647,13 +648,13 @@ export default function Usuarios(): React.ReactElement {
                       </div>
                     </div>
                   </td>
-                  <td>{rolBadge(u.rol)}</td>
-                  <td>
+                  <td data-label="Rol">{rolBadge(u.rol)}</td>
+                  <td data-label="Acceso">
                     {u.modulos && u.modulos.length > 0
                       ? <ModulosChips modulos={u.modulos} />
                       : <AccessChips rol={u.rol} />}
                   </td>
-                  <td>
+                  <td data-label="Estado">
                     <span style={{
                       display: 'inline-flex', alignItems: 'center', gap: 4,
                       fontSize: '0.75rem', fontWeight: 500,
@@ -667,7 +668,7 @@ export default function Usuarios(): React.ReactElement {
                       {u.activo ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  <td>
+                  <td className="tabla-tarjetas__acciones">
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.25rem' }}>
                       <button
                         type="button"
@@ -701,6 +702,7 @@ export default function Usuarios(): React.ReactElement {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
 

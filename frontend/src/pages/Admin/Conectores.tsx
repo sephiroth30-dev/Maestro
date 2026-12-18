@@ -2341,7 +2341,7 @@ export default function Conectores(): React.ReactElement {
             Gestiona las conexiones a tus fuentes de información
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {orphanResult && (
             <span style={{ fontSize: '0.8rem', color: orphanMutation.isError ? '#ef4444' : '#10b981' }}>
               {orphanResult}

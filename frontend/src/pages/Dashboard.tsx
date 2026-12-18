@@ -293,7 +293,7 @@ export default function Dashboard(): React.ReactElement {
           <p className="page-subtitle">Panel de control · Neurofic Clínica · {MESES_ES[mesActual]} {anioActual}</p>
         </div>
         {canViewReportes && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="db-welcome-actions">
             <HelpButton articulo="dashboard" />
             {canViewTv && (
               <button

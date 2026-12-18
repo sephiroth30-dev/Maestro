@@ -233,7 +233,7 @@ export default function CapacidadConfig(): React.ReactElement {
       {/* ── Table ───────────────────────────────────────────────────────────── */}
       {!isLoading && !cargandoGrupos && !isError && (
         <>
-          <div className="data-table-wrap" style={{ overflowX: 'auto' }}>
+          <div className="data-table-wrap table-scroll table-scroll--wide">
             <table className="data-table" style={{ width: '100%' }}>
               <thead>
                 <tr>
